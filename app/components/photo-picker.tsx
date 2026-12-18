@@ -70,7 +70,7 @@ export function PhotoPicker({
       )}
 
       {!isFull && (
-        <label className="mt-2 inline-flex min-h-11 cursor-pointer items-center rounded-lg border border-leaf px-4 font-medium text-leaf hover:bg-leaf-pale has-focus-visible:outline-3 has-focus-visible:outline-offset-2 has-focus-visible:outline-leaf">
+        <label className="mt-2 inline-flex min-h-11 cursor-pointer items-center stone stone-pale px-5 font-bold has-focus-visible:outline-3 has-focus-visible:outline-offset-2 has-focus-visible:outline-leaf">
           {isOpening ? "사진을 여는 중이에요" : "사진 올리기"}
           <input
             type="file"

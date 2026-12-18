@@ -30,7 +30,7 @@ export function ReplyForm({ onSubmit }: { onSubmit: (reply: string) => void }) {
       <button
         type="submit"
         disabled={reply.trim() === ""}
-        className="mt-3 min-h-13 w-full cursor-pointer rounded-lg bg-leaf px-5 text-lg font-bold text-white hover:bg-leaf-dark disabled:cursor-not-allowed disabled:opacity-50"
+        className="mt-3 min-h-13 w-full cursor-pointer stone stone-dark px-5 text-lg font-bold disabled:cursor-not-allowed disabled:opacity-50"
       >
         다시 검수하기
       </button>

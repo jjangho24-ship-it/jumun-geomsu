@@ -152,9 +152,7 @@ export function ReviewScreen({ samples }: { samples: Sample[] }) {
   }
 
   return (
-    <main className="mx-auto w-full max-w-6xl px-4 py-6 sm:px-6 lg:py-10">
-      <h1 className="text-2xl font-bold text-leaf">주문검수</h1>
-
+    <main className="mx-auto w-full max-w-6xl px-4 pt-3 pb-12 sm:px-6">
       <div className="mt-5 grid items-start gap-6 lg:grid-cols-2">
         <form onSubmit={submit} className="rounded-xl border border-line bg-panel p-4 sm:p-6">
           <label htmlFor="chat" className="text-lg font-bold">
@@ -173,7 +171,7 @@ export function ReviewScreen({ samples }: { samples: Sample[] }) {
             전화번호와 주소는 자동으로 가려요. 못 가리는 주소도 있으니 보이면 지워 주세요.
           </p>
 
-          <label className="mt-3 inline-flex min-h-11 cursor-pointer items-center rounded-lg border border-leaf px-4 font-medium text-leaf hover:bg-leaf-pale has-focus-visible:outline-3 has-focus-visible:outline-offset-2 has-focus-visible:outline-leaf">
+          <label className="mt-3 inline-flex min-h-11 cursor-pointer items-center stone stone-pale px-5 font-bold has-focus-visible:outline-3 has-focus-visible:outline-offset-2 has-focus-visible:outline-leaf">
             대화 파일 열기
             <input type="file" accept=".csv,.txt" onChange={openFile} className="sr-only" />
           </label>
@@ -215,7 +213,7 @@ export function ReviewScreen({ samples }: { samples: Sample[] }) {
           <button
             type="submit"
             disabled={isReviewing}
-            className="mt-5 min-h-13 w-full cursor-pointer rounded-lg bg-leaf px-5 text-lg font-bold text-white hover:bg-leaf-dark disabled:cursor-wait disabled:opacity-70"
+            className="mt-5 min-h-13 w-full cursor-pointer stone stone-dark px-5 text-lg font-bold disabled:cursor-wait disabled:opacity-70"
           >
             {isReviewing ? "검수하고 있어요" : "검수하기"}
           </button>
@@ -226,13 +224,13 @@ export function ReviewScreen({ samples }: { samples: Sample[] }) {
           <fieldset className="mt-6 border-t border-line pt-4">
             <legend className="sr-only">연습 대화</legend>
             <p className="text-base text-soft">연습 대화로 먼저 해 보세요.</p>
-            <div className="mt-2 flex flex-wrap gap-2">
+            <div className="mt-2 flex flex-wrap gap-3">
               {samples.map((sample) => (
                 <button
                   key={sample.label}
                   type="button"
                   onClick={() => openChat(sample.text, sample.startDate ?? "")}
-                  className="min-h-11 cursor-pointer rounded-lg bg-leaf-pale px-3 text-base text-leaf-dark hover:bg-line"
+                  className="min-h-11 cursor-pointer stone stone-pale px-4 text-base font-medium"
                 >
                   {sample.label}
                 </button>
@@ -265,7 +263,7 @@ export function ReviewScreen({ samples }: { samples: Sample[] }) {
               <button
                 type="button"
                 onClick={() => runReview(text)}
-                className="mt-4 min-h-11 cursor-pointer rounded-lg bg-leaf px-5 font-bold text-white hover:bg-leaf-dark"
+                className="mt-4 min-h-11 cursor-pointer stone stone-dark px-5 font-bold"
               >
                 다시 시도
               </button>
@@ -273,7 +271,7 @@ export function ReviewScreen({ samples }: { samples: Sample[] }) {
           ) : (
             <p
               role="status"
-              className="rounded-xl border border-dashed border-line p-6 text-center text-soft"
+              className="rounded-xl border border-dashed border-line bg-panel p-6 text-center text-soft"
             >
               {isReviewing
                 ? "AI가 대화를 읽고 있어요. 1분쯤 걸릴 수 있어요."

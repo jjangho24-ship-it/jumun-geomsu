@@ -22,7 +22,7 @@ export function CopyMessage({ title, note, text }: { title: string; note?: strin
           type="button"
           onClick={copy}
           aria-label={`${title} 복사`}
-          className="min-h-11 shrink-0 cursor-pointer rounded-lg bg-leaf px-5 font-bold text-white hover:bg-leaf-dark"
+          className="min-h-11 shrink-0 cursor-pointer stone stone-dark px-5 font-bold"
         >
           복사
         </button>

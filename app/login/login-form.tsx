@@ -42,7 +42,7 @@ export function LoginForm() {
       <button
         type="submit"
         disabled={pending}
-        className="mt-5 min-h-13 w-full cursor-pointer rounded-lg bg-leaf px-5 text-lg font-bold text-white hover:bg-leaf-dark disabled:cursor-wait disabled:opacity-70"
+        className="mt-5 min-h-13 w-full cursor-pointer stone stone-dark px-5 text-lg font-bold disabled:cursor-wait disabled:opacity-70"
       >
         {pending ? "확인하고 있어요" : "들어가기"}
       </button>

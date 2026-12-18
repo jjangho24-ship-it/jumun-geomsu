@@ -221,7 +221,7 @@ function DeliveryPicker({
               type="button"
               aria-pressed={isChosen}
               onClick={() => onChange(isChosen ? null : each)}
-              className={`min-h-13 cursor-pointer rounded-lg border border-leaf px-1 py-2 text-base font-medium ${isChosen ? "bg-leaf text-white" : "text-leaf hover:bg-leaf-pale"}`}
+              className={`min-h-13 cursor-pointer stone px-1 py-2 text-base font-medium ${isChosen ? "stone-dark" : "stone-pale"}`}
             >
               <span className="block">{each.label}</span>
               <span className="block font-bold">{fee === 0 ? "무료" : won(fee ?? each.fee)}</span>

@@ -1,11 +1,11 @@
 @import "tailwindcss";
 
 @theme inline {
-  --color-page: #f1f4f1;
-  --color-panel: #ffffff;
-  --color-ink: #1d2823;
-  --color-soft: #56645c;
-  --color-line: #d3dbd5;
+  --color-page: #f3eddd;
+  --color-panel: #fffdf6;
+  --color-ink: #26231d;
+  --color-soft: #5c5749;
+  --color-line: #d8cfb8;
   --color-leaf: #28573f;
   --color-leaf-dark: #1c402e;
   --color-leaf-pale: #e5efe8;
@@ -16,7 +16,7 @@
 }
 
 body {
-  background: var(--color-page);
+  background: #a3c8bf url("/pond.svg") center top;
   color: var(--color-ink);
   font-family: var(--font-sans);
   font-size: 1.0625rem;
@@ -28,4 +28,76 @@ body {
 :focus-visible {
   outline: 3px solid var(--color-leaf);
   outline-offset: 2px;
+}
+
+@layer components {
+  /* 머리 그림: 휴대폰에서도 한옥과 그네가 함께 보이는 높이 */
+  .garden {
+    display: flex;
+    align-items: flex-end;
+    justify-content: center;
+    height: 17.5rem;
+    background: url("/garden.svg") center bottom / cover no-repeat;
+  }
+
+  /* 돌: 모서리마다 둥글기를 다르게 하고 화강암 알갱이를 얹는다 */
+  .stone {
+    border-radius: 26px 34px 24px 38px / 30px 24px 34px 26px;
+    background-image:
+      linear-gradient(170deg, rgb(255 255 255 / 0.28), transparent 45%, rgb(0 0 0 / 0.16)),
+      url("/stone.svg");
+    box-shadow:
+      inset 0 2px 2px rgb(255 255 255 / 0.45),
+      inset 0 -4px 5px rgb(0 0 0 / 0.22),
+      0 4px 0 #6f726a,
+      0 7px 10px rgb(38 35 29 / 0.25);
+    transition:
+      transform 0.1s,
+      box-shadow 0.1s,
+      background-color 0.15s;
+  }
+  .stone:nth-child(even) {
+    border-radius: 36px 24px 34px 26px / 24px 34px 26px 32px;
+  }
+  .stone-dark {
+    background-color: #49524e;
+    color: #fff;
+    text-shadow: 0 -1px 1px rgb(0 0 0 / 0.6);
+    box-shadow:
+      inset 0 2px 2px rgb(255 255 255 / 0.25),
+      inset 0 -4px 5px rgb(0 0 0 / 0.3),
+      0 4px 0 #2c322f,
+      0 7px 10px rgb(38 35 29 / 0.3);
+  }
+  .stone-pale {
+    background-color: #dcdad0;
+    color: #26231d;
+    text-shadow: 0 1px 0 rgb(255 255 255 / 0.7);
+  }
+  button.stone-dark:enabled:hover {
+    background-color: #3a423e;
+  }
+  :is(button:enabled, label).stone-pale:hover {
+    background-color: #cdcbbf;
+  }
+  /* 누르면 돌이 살짝 가라앉는다 */
+  :is(button:enabled, label).stone:active,
+  .stone[aria-pressed="true"] {
+    transform: translateY(3px);
+    box-shadow:
+      inset 0 3px 6px rgb(0 0 0 / 0.35),
+      0 1px 0 #2c322f;
+  }
+}
+
+@media (min-width: 64rem) {
+  .garden {
+    height: 23rem;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .stone {
+    transition: none;
+  }
 }
