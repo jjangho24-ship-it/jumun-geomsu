@@ -133,6 +133,19 @@ test("택배일 때만 받는 분을 확인하고, 연락처가 없으면 알린
   assert.equal(parcel("매장 방문", to), "none");
 });
 
+test("말주문: 양식을 다 채워도 양식에 없는 수령 방법은 묻는다", () => {
+  const order = "4. 주문하실 제품명 및 수량 : 가래떡 2말";
+  const { result, status } = check("bulk", {
+    product: ["가래떡", order],
+    quantity: ["2말", order],
+    datetime: ["1월 14일 오전 10시", "3. 필요하신 날짜 및 시간 : 1월 14일 오전 10시"],
+    customerName: ["남보라", "1. 주문자 성함 : 남보라"],
+    customerPhone: ["[전화번호 가림]", "2. 주문자 연락처 : [전화번호 가림]"],
+  });
+  assert.equal(status("delivery"), "missing");
+  assert.equal(countNeedsCheck(result), 1);
+});
+
 test("모두 확인되면 주문자 성함까지 확인 문구에 넣고 연락처는 뺀다", () => {
   const { result } = check("giftSet", {
     product: ["녹음숲", "녹음숲 3개요"],

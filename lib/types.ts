@@ -47,7 +47,6 @@ export const FORM_ITEMS = {
   seolgiCake: ["product", "lettering", "candle", "datetime", "delivery"],
   wedding: ["product", "wrapColor", "datetime", "delivery"],
   tableSet: ["seolgiType", "band1", "band2", "seolgiText", "datetime", "delivery"],
-  // 말주문은 주문서 양식을 받지 못해 기본 항목만 확인한다
   bulk: ["product", "quantity", "datetime", "delivery"],
 } as const satisfies Record<string, readonly ItemKey[]>;
 
