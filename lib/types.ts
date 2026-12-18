@@ -9,6 +9,17 @@ export type ItemKey =
   | "datetime" // 날짜와 시간
   | "delivery"; // 수령 방법
 
+export const ITEM_LABELS: Record<ItemKey, string> = {
+  riceCake: "떡 종류와 개수",
+  packaging: "포장",
+  sticker: "스티커 문구",
+  quantity: "총수량",
+  datetime: "날짜와 시간",
+  delivery: "수령 방법",
+};
+
+export const ITEM_KEYS = Object.keys(ITEM_LABELS) as ItemKey[];
+
 /** 확인됨 / 대화에 없음 / 답이 여러 개이거나 구체적이지 않음 */
 export type ItemStatus = "ok" | "missing" | "ambiguous";
 
@@ -24,6 +35,8 @@ export type OrderItem = {
   /** 답이 여러 개일 때의 후보 */
   candidates: string[];
   source: "chat" | "photo" | null;
+  /** 프로그램이 "확인 필요"로 바꾼 까닭. 직원에게 보여 준다 */
+  reason?: string;
 };
 
 /** 답례떡: 6가지 항목을 검수한다 */
@@ -33,11 +46,19 @@ export type GiftProduct = {
   items: OrderItem[];
 };
 
+export type OtherDetail = {
+  label: string;
+  value: string;
+  evidence: string[];
+  /** 근거를 대화에서 찾지 못했을 때만 true */
+  needsCheck?: true;
+};
+
 /** 답례떡이 아닌 상품: 내용만 정리하고 필수 항목은 검수하지 않는다 */
 export type OtherProduct = {
   kind: "other";
   name: string;
-  details: { label: string; value: string; evidence: string[] }[];
+  details: OtherDetail[];
 };
 
 /** 대화 하나에 여러 상품이 들어 있을 수 있다 */
