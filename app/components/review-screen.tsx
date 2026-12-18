@@ -2,8 +2,7 @@
 
 import { useRef, useState } from "react";
 import type { ChangeEvent, FormEvent } from "react";
-import { filterFrom, getRange, maskMessages, parseChat } from "@/lib/chat";
-import { checkResult } from "@/lib/check";
+import { getRange, parseChat } from "@/lib/chat";
 import type { Sample } from "@/lib/samples";
 import type { ReviewResult } from "@/lib/types";
 import { ResultPanel } from "./result-panel";
@@ -25,12 +24,16 @@ export function ReviewScreen({ samples }: { samples: Sample[] }) {
   const [startDate, setStartDate] = useState("");
   const [review, setReview] = useState<Review | null>(null);
   const [error, setError] = useState("");
+  const [isReviewing, setIsReviewing] = useState(false);
+  const request = useRef<AbortController | null>(null);
   const resultRef = useRef<HTMLDivElement>(null);
 
   const chatRange = getRange(parseChat(text));
 
   // 대화가 바뀌면 옛 결과를 지워, 옛 문구를 고객에게 보내는 일을 막는다
   function changeInput(nextText: string, nextDate: string) {
+    request.current?.abort();
+    setIsReviewing(false);
     setText(nextText);
     setStartDate(nextDate);
     setReview(null);
@@ -50,22 +53,41 @@ export function ReviewScreen({ samples }: { samples: Sample[] }) {
     input.value = "";
   }
 
-  function submit(event: FormEvent) {
+  async function submit(event: FormEvent) {
     event.preventDefault();
-    const messages = maskMessages(filterFrom(parseChat(text), startDate || null));
-    if (messages.length === 0) {
-      setError(
-        text.trim() ? "이 날짜 이후의 대화가 없어요. 날짜를 바꿔 주세요." : "대화를 먼저 넣어 주세요.",
-      );
+    if (isReviewing) return;
+    if (text.trim() === "") {
+      setError("대화를 먼저 넣어 주세요.");
       return;
     }
-    const sample = samples.find((each) => each.text.trim() === text.trim());
-    if (!sample) {
-      setError("아직 AI를 연결하기 전이라 연습 대화만 검수할 수 있어요.");
-      return;
-    }
+    const controller = new AbortController();
+    request.current = controller;
     setError("");
-    setReview({ result: checkResult(sample.result, messages), range: getRange(messages) });
+    setReview(null);
+    setIsReviewing(true);
+    try {
+      const response = await fetch("/api/review", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ text, startDate }),
+        signal: controller.signal,
+      });
+      const data = (await response.json()) as Review & { error?: string };
+      if (controller.signal.aborted) return;
+      if (!response.ok) {
+        setError(data.error ?? "검수하지 못했어요. 잠시 뒤에 다시 눌러 주세요.");
+        return;
+      }
+      setReview(data);
+    } catch {
+      // 검수 중에 대화를 고쳤으면 오류가 아니다
+      if (!controller.signal.aborted) {
+        setError("검수하지 못했어요. 인터넷 연결을 확인하고 다시 눌러 주세요.");
+      }
+      return;
+    } finally {
+      if (request.current === controller) setIsReviewing(false);
+    }
     // 휴대폰에서는 결과가 아래에 있으니 그곳으로 옮겨 준다
     requestAnimationFrame(() => {
       resultRef.current?.focus({ preventScroll: true });
@@ -128,9 +150,10 @@ export function ReviewScreen({ samples }: { samples: Sample[] }) {
 
           <button
             type="submit"
-            className="mt-5 min-h-13 w-full cursor-pointer rounded-lg bg-leaf px-5 text-lg font-bold text-white hover:bg-leaf-dark"
+            disabled={isReviewing}
+            className="mt-5 min-h-13 w-full cursor-pointer rounded-lg bg-leaf px-5 text-lg font-bold text-white hover:bg-leaf-dark disabled:cursor-wait disabled:opacity-70"
           >
-            검수하기
+            {isReviewing ? "검수하고 있어요" : "검수하기"}
           </button>
           <p role="alert" className="mt-3 font-medium text-warn empty:hidden">
             {error}
@@ -158,8 +181,13 @@ export function ReviewScreen({ samples }: { samples: Sample[] }) {
           {review ? (
             <ResultPanel result={review.result} range={review.range} />
           ) : (
-            <p className="rounded-xl border border-dashed border-line p-6 text-center text-soft">
-              검수 결과가 여기에 나와요.
+            <p
+              role="status"
+              className="rounded-xl border border-dashed border-line p-6 text-center text-soft"
+            >
+              {isReviewing
+                ? "AI가 대화를 읽고 있어요. 1분쯤 걸릴 수 있어요."
+                : "검수 결과가 여기에 나와요."}
             </p>
           )}
         </div>
