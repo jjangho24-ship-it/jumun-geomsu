@@ -1,6 +1,7 @@
 // 상품별 금액 계산 테스트
 import assert from "node:assert/strict";
 import { test } from "node:test";
+import { buildMessages } from "../lib/messages.ts";
 import { findPrice } from "../lib/prices.ts";
 import type { ItemKey, ProductKind } from "../lib/types.ts";
 
@@ -74,4 +75,39 @@ test("수량을 모르면 1개 값만 알려 준다", () => {
   const found = price("giftSet", { product: "백록" });
   assert.equal(found?.unitPrice, 24_000);
   assert.equal(found?.total, null);
+});
+
+test("고객 문구에 금액과 합계를 넣고, 모르는 금액이 있으면 합계를 뺀다", () => {
+  const product = (kind: ProductKind, values: Partial<Record<ItemKey, string>>) => ({
+    kind,
+    name: kind,
+    items: Object.entries(values).map(([key, value]) => ({
+      key: key as ItemKey,
+      status: "ok" as const,
+      value,
+      evidence: [],
+      previous: [],
+      candidates: [],
+      source: "chat" as const,
+    })),
+  });
+  const confirm = (delivery: string, cake: string) => {
+    const built = buildMessages({
+      products: [
+        product("giftSet", { product: "녹음숲", quantity: "3개", delivery }),
+        product("stickyCake", { product: cake, delivery }),
+      ],
+    });
+    assert.ok(built?.kind === "confirm");
+    return built.confirm;
+  };
+  const pickup = confirm("매장 방문", "찰떡케이크 중");
+  assert.ok(pickup.includes("- 금액: 150,000원\n"));
+  assert.ok(pickup.includes("- 금액: 75,000원 (1개)"));
+  assert.ok(pickup.endsWith("합계: 225,000원"));
+  assert.ok(confirm("배달", "찰떡케이크 중").endsWith("합계: 225,000원 (배달료·택배비 별도)"));
+
+  const unknown = confirm("매장 방문", "찰떡케이크");
+  assert.ok(unknown.includes("- 금액: 150,000원"));
+  assert.ok(!unknown.includes("합계"));
 });

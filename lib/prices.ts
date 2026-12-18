@@ -235,4 +235,14 @@ export function findPrice(product: CheckedProduct | OtherProduct): Price | null 
   return { name: entry.name, unit, unitPrice, count, total: Math.round(unitPrice * count) };
 }
 
+/** 모든 상품의 금액을 알 때만 더한다. 하나라도 모르면 null */
+export function sumPrices(prices: (Price | null)[]): number | null {
+  let sum = 0;
+  for (const price of prices) {
+    if (price === null || price.total === null) return null;
+    sum += price.total;
+  }
+  return sum;
+}
+
 export const won = (amount: number) => `${amount.toLocaleString("ko-KR")}원`;

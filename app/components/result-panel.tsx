@@ -2,7 +2,7 @@ import Image from "next/image";
 import { countNeedsCheck, hasUncheckedProduct, isHidden, needsCheck } from "@/lib/check";
 import { MASKED_PHONE } from "@/lib/mask";
 import { buildMessages } from "@/lib/messages";
-import { findPrice, isPricedAsOne, won } from "@/lib/prices";
+import { findPrice, isPricedAsOne, sumPrices, won } from "@/lib/prices";
 import type { Price } from "@/lib/prices";
 import { ITEM_LABELS } from "@/lib/types";
 import type { OrderItem, OtherDetail, ReviewResult } from "@/lib/types";
@@ -160,7 +160,7 @@ function DetailRow({ detail, photoUrls }: { detail: OtherDetail; photoUrls: stri
   );
 }
 
-/** 가격표로 계산한 금액. 직원만 보고, 고객 문구에는 넣지 않는다 */
+/** 가격표로 계산한 금액 */
 function PriceRow({ price, asOne }: { price: Price | null; asOne: boolean }) {
   return (
     <div className="px-4 py-3 sm:px-5">
@@ -197,8 +197,7 @@ export function ResultPanel({
   // 검수하지 않은 상품이 있으면 "빠진 내용이 없어요"라고 하지 않는다
   const hasUnchecked = hasUncheckedProduct(result);
   const prices = result.products.map(findPrice);
-  const sum = prices.reduce((all, price) => all + (price?.total ?? 0), 0);
-  const isSumComplete = prices.every((price) => price !== null && price.total !== null);
+  const sum = sumPrices(prices);
 
   return (
     <div className="space-y-5">
@@ -251,10 +250,14 @@ export function ResultPanel({
       {result.products.length > 0 && (
         <section className="rounded-xl border border-line bg-panel p-4 sm:p-5">
           <h3 className="text-lg font-bold">
-            {isSumComplete ? `합계 ${won(sum)}` : "합계는 아직 계산하지 못했어요"}
+            {sum === null ? "합계는 아직 계산하지 못했어요" : `합계 ${won(sum)}`}
           </h3>
           <p className="mt-1 text-base text-soft">
             홈페이지 가격표 기준이에요. 배달료와 택배비, 추가 요금은 빠져 있어요.
+            {messages?.kind === "confirm" &&
+              (sum === null
+                ? " 금액을 정하지 못한 상품은 고객 문구에도 금액이 없어요."
+                : " 고객 문구에도 들어가니 보내기 전에 확인해 주세요.")}
           </p>
         </section>
       )}

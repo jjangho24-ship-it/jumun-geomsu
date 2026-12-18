@@ -2,6 +2,7 @@
 // AI가 문구를 쓰지 않으므로 주문 내용에 없는 정보가 섞이지 않는다.
 import { countNeedsCheck, isHidden, needsCheck } from "./check.ts";
 import { MASKED_ADDRESS, MASKED_PHONE } from "./mask.ts";
+import { findPrice, isPricedAsOne, sumPrices, won } from "./prices.ts";
 import { ITEM_LABELS } from "./types.ts";
 import type { ItemKey, OrderItem, ReviewResult } from "./types.ts";
 
@@ -97,14 +98,32 @@ const itemLines = (items: OrderItem[]) =>
         `- ${ITEM_LABELS[key]}: ${status === "none" ? "없음" : readable(value ?? "")}`,
     );
 
+/** 매장에서 찾아가는 주문이 아니면 배달료나 택배비가 더해질 수 있다 */
+const isPickup = (result: ReviewResult) =>
+  result.products.every(
+    (product) =>
+      product.kind !== "other" &&
+      product.items.some(({ key, value }) => key === "delivery" && /매장|방문/.test(value ?? "")),
+  );
+
 function buildConfirm(result: ReviewResult): string {
-  const products = result.products.map((product) => {
+  const prices = result.products.map(findPrice);
+  const sum = sumPrices(prices);
+  const products = result.products.map((product, index) => {
     const lines =
       product.kind === "other"
         ? product.details.map(({ label, value }) => `- ${label}: ${readable(value)}`)
         : itemLines(product.items);
+    const total = prices[index]?.total ?? null;
+    // 금액을 정하지 못한 상품은 짐작해서 적지 않는다
+    if (total !== null) {
+      lines.push(`- 금액: ${won(total)}${isPricedAsOne(product.kind) ? " (1개)" : ""}`);
+    }
     return [`[${product.name}]`, ...lines].join("\n");
   });
+  if (sum !== null) {
+    products.push(`합계: ${won(sum)}${isPickup(result) ? "" : " (배달료·택배비 별도)"}`);
+  }
   // 가려진 연락처는 적어도 뜻이 없으니 뺀다
   const customer = itemLines((result.customer ?? []).filter(({ key }) => key !== "customerPhone"));
   if (customer.length > 0) products.push(["[주문하시는 분]", ...customer].join("\n"));
