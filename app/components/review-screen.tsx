@@ -5,6 +5,8 @@ import type { ChangeEvent, FormEvent } from "react";
 import { appendReply, getRange, parseChat } from "@/lib/chat";
 import { buildMessages } from "@/lib/messages";
 import type { Sample } from "@/lib/samples";
+import type { Photo } from "@/lib/photos";
+import { PhotoPicker } from "./photo-picker";
 import { ReplyForm } from "./reply-form";
 import { ResultPanel } from "./result-panel";
 import type { Review } from "./result-panel";
@@ -25,6 +27,7 @@ async function readTextFile(file: File): Promise<string> {
 export function ReviewScreen({ samples }: { samples: Sample[] }) {
   const [text, setText] = useState("");
   const [startDate, setStartDate] = useState("");
+  const [photos, setPhotos] = useState<Photo[]>([]);
   const [review, setReview] = useState<Review | null>(null);
   const [error, setError] = useState("");
   const [failure, setFailure] = useState<Failure | null>(null);
@@ -36,10 +39,27 @@ export function ReviewScreen({ samples }: { samples: Sample[] }) {
 
   // 대화가 바뀌면 옛 결과를 지워, 옛 문구를 고객에게 보내는 일을 막는다
   function changeInput(nextText: string, nextDate: string) {
-    request.current?.abort();
-    setIsReviewing(false);
+    clearReview();
     setText(nextText);
     setStartDate(nextDate);
+    // 다른 고객의 사진이 섞이지 않게, 대화를 비우면 사진도 뺀다
+    if (nextText.trim() === "") replacePhotos([]);
+  }
+
+  /** 다른 대화를 통째로 불러온다. 앞 대화의 사진은 뺀다 */
+  function openChat(nextText: string, nextDate: string) {
+    changeInput(nextText, nextDate);
+    replacePhotos([]);
+  }
+
+  function replacePhotos(next: Photo[]) {
+    for (const photo of photos) if (!next.includes(photo)) URL.revokeObjectURL(photo.url);
+    setPhotos(next);
+  }
+
+  function clearReview() {
+    request.current?.abort();
+    setIsReviewing(false);
     setReview(null);
     setError("");
     setFailure(null);
@@ -50,7 +70,7 @@ export function ReviewScreen({ samples }: { samples: Sample[] }) {
     const file = input.files?.[0];
     if (!file) return;
     try {
-      changeInput((await readTextFile(file)).replace(/\r\n/g, "\n"), "");
+      openChat((await readTextFile(file)).replace(/\r\n/g, "\n"), "");
     } catch {
       setError("파일을 열지 못했어요. 대화를 복사해서 붙여넣어 주세요.");
     }
@@ -75,10 +95,13 @@ export function ReviewScreen({ samples }: { samples: Sample[] }) {
     setIsReviewing(true);
     showResultArea();
     try {
+      const form = new FormData();
+      form.set("text", chat);
+      form.set("startDate", startDate);
+      for (const { blob } of photos) form.append("photo", blob, "photo.jpg");
       const response = await fetch("/api/review", {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ text: chat, startDate }),
+        body: form,
         signal: controller.signal,
       });
       const data = (await response.json()) as Review & { error?: string };
@@ -169,6 +192,14 @@ export function ReviewScreen({ samples }: { samples: Sample[] }) {
             </div>
           )}
 
+          <PhotoPicker
+            photos={photos}
+            onChange={(next) => {
+              clearReview();
+              replacePhotos(next);
+            }}
+          />
+
           <button
             type="submit"
             disabled={isReviewing}
@@ -188,7 +219,7 @@ export function ReviewScreen({ samples }: { samples: Sample[] }) {
                 <button
                   key={sample.label}
                   type="button"
-                  onClick={() => changeInput(sample.text, sample.startDate ?? "")}
+                  onClick={() => openChat(sample.text, sample.startDate ?? "")}
                   className="min-h-11 cursor-pointer rounded-lg bg-leaf-pale px-3 text-base text-leaf-dark hover:bg-line"
                 >
                   {sample.label}
@@ -201,7 +232,7 @@ export function ReviewScreen({ samples }: { samples: Sample[] }) {
         <div ref={resultRef} tabIndex={-1} className="scroll-mt-4 outline-none">
           {review ? (
             <div className="space-y-5">
-              <ResultPanel {...review} />
+              <ResultPanel {...review} photoUrls={photos.map(({ url }) => url)} />
               <ReplyForm onSubmit={addReply} />
             </div>
           ) : failure ? (

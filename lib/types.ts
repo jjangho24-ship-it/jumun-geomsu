@@ -35,6 +35,8 @@ export type OrderItem = {
   /** 답이 여러 개일 때의 후보 */
   candidates: string[];
   source: "chat" | "photo" | null;
+  /** 사진에서 읽었으면 몇 번째 사진인지 (1부터) */
+  photo?: number;
   /** 프로그램이 "확인 필요"로 바꾼 까닭. 직원에게 보여 준다 */
   reason?: string;
 };
@@ -50,6 +52,8 @@ export type OtherDetail = {
   label: string;
   value: string;
   evidence: string[];
+  /** 사진에서 읽었으면 몇 번째 사진인지 (1부터) */
+  photo?: number;
   /** 근거를 대화에서 찾지 못했을 때만 true */
   needsCheck?: true;
 };

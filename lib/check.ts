@@ -75,13 +75,22 @@ function findProblem(item: OrderItem, value: string, texts: string[]): string | 
   return null;
 }
 
-function checkItem(key: ItemKey, found: OrderItem[], texts: string[]): OrderItem {
+const isRealPhoto = (photo: number | undefined, photoCount: number) =>
+  photo !== undefined && Number.isInteger(photo) && photo >= 1 && photo <= photoCount;
+
+function checkItem(
+  key: ItemKey,
+  found: OrderItem[],
+  texts: string[],
+  photoCount: number,
+): OrderItem {
   if (found.length === 0) return emptyItem(key);
 
   const joined = texts.join("\n");
   const realOnly = (quotes: string[]) => quotes.filter((q) => q.trim() !== "" && joined.includes(q));
   const [item] = found;
-  const isPhoto = item.source === "photo";
+  // 올리지 않은 사진을 근거로 댔으면 대화에서 근거를 찾게 해 "확인 필요"가 되게 한다
+  const isPhoto = item.source === "photo" && isRealPhoto(item.photo, photoCount);
 
   if (found.length > 1) {
     return {
@@ -98,9 +107,14 @@ function checkItem(key: ItemKey, found: OrderItem[], texts: string[]): OrderItem
 
   const cleaned: OrderItem = {
     ...item,
+    source: item.source === "photo" && !isPhoto ? "chat" : item.source,
+    // 사진에서 읽은 항목의 대화 근거는 참고용이므로 실제 대화에 있는 것만 보여 준다
+    evidence: isPhoto ? realOnly(item.evidence) : item.evidence,
     previous: isPhoto ? item.previous : realOnly(item.previous),
     candidates: isPhoto ? item.candidates : realOnly(item.candidates),
   };
+
+  if (!isPhoto) delete cleaned.photo;
 
   if (cleaned.status !== "ok") {
     return {
@@ -124,7 +138,8 @@ function checkItem(key: ItemKey, found: OrderItem[], texts: string[]): OrderItem
   };
 }
 
-function checkDetail(detail: OtherDetail, texts: string[]): OtherDetail {
+function checkDetail(detail: OtherDetail, texts: string[], photoCount: number): OtherDetail {
+  if (isRealPhoto(detail.photo, photoCount)) return detail;
   const squeezed = texts.map(squeeze);
   const verified =
     detail.evidence.length > 0 &&
@@ -133,7 +148,11 @@ function checkDetail(detail: OtherDetail, texts: string[]): OtherDetail {
 }
 
 /** messages에는 AI에 보낸 것과 똑같은 대화(날짜를 고르고 개인정보를 가린 것)를 넣는다 */
-export function checkResult(result: ReviewResult, messages: ChatMessage[]): ReviewResult {
+export function checkResult(
+  result: ReviewResult,
+  messages: ChatMessage[],
+  photoCount = 0,
+): ReviewResult {
   const texts = messages.filter((message) => !isAutoMenu(message)).map(({ text }) => text);
   return {
     products: result.products.map((product) =>
@@ -145,10 +164,14 @@ export function checkResult(result: ReviewResult, messages: ChatMessage[]): Revi
                 key,
                 product.items.filter((item) => item.key === key),
                 texts,
+                photoCount,
               ),
             ),
           }
-        : { ...product, details: product.details.map((detail) => checkDetail(detail, texts)) },
+        : {
+            ...product,
+            details: product.details.map((detail) => checkDetail(detail, texts, photoCount)),
+          },
     ),
   };
 }

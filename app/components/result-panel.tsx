@@ -1,3 +1,4 @@
+import Image from "next/image";
 import { countNeedsCheck } from "@/lib/check";
 import { buildMessages } from "@/lib/messages";
 import { ITEM_LABELS } from "@/lib/types";
@@ -22,12 +23,17 @@ function Row({
   needsCheck,
   children,
   evidence,
+  photo,
+  photoUrls,
 }: {
   label: string;
   needsCheck: boolean;
   children: React.ReactNode;
   evidence: string[];
+  photo?: number;
+  photoUrls: string[];
 }) {
+  const photoUrl = photo && photoUrls[photo - 1];
   return (
     <div className={`px-4 py-3 sm:px-5 ${needsCheck ? "bg-warn-pale" : ""}`}>
       <dt className="flex flex-wrap items-center gap-2 text-base text-soft">
@@ -35,9 +41,29 @@ function Row({
         {needsCheck && (
           <span className="rounded bg-warn px-2 py-0.5 text-sm font-bold text-white">확인 필요</span>
         )}
+        {photo && (
+          <span className="rounded bg-leaf-pale px-2 py-0.5 text-sm font-bold text-leaf-dark">
+            사진에서 읽음
+          </span>
+        )}
       </dt>
       <dd className="mt-0.5">
         {children}
+        {photoUrl && (
+          <details className="mt-1 text-base text-soft">
+            <summary className="inline-block cursor-pointer py-1 underline underline-offset-4">
+              사진 {photo} 보고 비교하기
+            </summary>
+            <Image
+              src={photoUrl}
+              alt={`고객이 보낸 사진 ${photo}`}
+              width={800}
+              height={800}
+              unoptimized
+              className="mt-1 h-auto w-full rounded-lg border border-line"
+            />
+          </details>
+        )}
         {evidence.length > 0 && (
           <details className="mt-1 text-base text-soft">
             <summary className="inline-block cursor-pointer py-1 underline underline-offset-4">
@@ -57,17 +83,27 @@ function Row({
   );
 }
 
-function ItemRow({ item }: { item: OrderItem }) {
+function ItemRow({ item, photoUrls }: { item: OrderItem; photoUrls: string[] }) {
   const needsCheck = item.status !== "ok";
   return (
-    <Row label={ITEM_LABELS[item.key]} needsCheck={needsCheck} evidence={item.evidence}>
+    <Row
+      label={ITEM_LABELS[item.key]}
+      needsCheck={needsCheck}
+      evidence={item.evidence}
+      photo={item.photo}
+      photoUrls={photoUrls}
+    >
       {needsCheck ? (
         <>
           <p className="font-bold text-warn">
             {item.status === "missing"
               ? "대화에 없어요"
               : (item.reason ??
-                (item.candidates.length > 1 ? "답이 여러 개예요" : "정확하지 않아요"))}
+                (item.candidates.length > 1
+                  ? "답이 여러 개예요"
+                  : item.photo
+                    ? "사진만으로는 정확히 알 수 없어요"
+                    : "정확하지 않아요"))}
           </p>
           {item.candidates.length > 1 && (
             <ul className="mt-1 list-disc pl-5">
@@ -91,12 +127,14 @@ function ItemRow({ item }: { item: OrderItem }) {
   );
 }
 
-function DetailRow({ detail }: { detail: OtherDetail }) {
+function DetailRow({ detail, photoUrls }: { detail: OtherDetail; photoUrls: string[] }) {
   return (
     <Row
       label={detail.label}
       needsCheck={detail.needsCheck ?? false}
-      evidence={detail.needsCheck ? [] : detail.evidence}
+      evidence={detail.needsCheck || detail.photo ? [] : detail.evidence}
+      photo={detail.needsCheck ? undefined : detail.photo}
+      photoUrls={photoUrls}
     >
       {detail.needsCheck ? (
         <p className="font-bold text-warn">근거가 되는 대화를 찾지 못했어요</p>
@@ -107,7 +145,12 @@ function DetailRow({ detail }: { detail: OtherDetail }) {
   );
 }
 
-export function ResultPanel({ result, range, hasUndated }: Review) {
+export function ResultPanel({
+  result,
+  range,
+  hasUndated,
+  photoUrls,
+}: Review & { photoUrls: string[] }) {
   const count = countNeedsCheck(result);
   const messages = buildMessages(result);
 
@@ -130,6 +173,7 @@ export function ResultPanel({ result, range, hasUndated }: Review) {
             {hasUndated ? "와 이어 붙인 답장을" : "를"} 봤어요
           </p>
         )}
+        {photoUrls.length > 0 && <p className="text-base">사진 {photoUrls.length}장도 봤어요</p>}
       </section>
 
       {result.products.map((product, index) => (
@@ -145,9 +189,15 @@ export function ResultPanel({ result, range, hasUndated }: Review) {
           )}
           <dl className="divide-y divide-line border-t border-line">
             {product.kind === "gift"
-              ? product.items.map((item) => <ItemRow key={item.key} item={item} />)
+              ? product.items.map((item) => (
+                  <ItemRow key={item.key} item={item} photoUrls={photoUrls} />
+                ))
               : product.details.map((detail, at) => (
-                  <DetailRow key={`${detail.label}-${at}`} detail={detail} />
+                  <DetailRow
+                    key={`${detail.label}-${at}`}
+                    detail={detail}
+                    photoUrls={photoUrls}
+                  />
                 ))}
           </dl>
         </section>

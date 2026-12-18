@@ -181,3 +181,18 @@ test("고객 답장을 이어 붙이면 질문과 함께 남고, 따옴표와 �
   assert.equal(csv.length, 13);
   assert.equal(csv.at(-1)?.at, "2026-12-07 14:03:10");
 });
+
+test("사진에서 읽은 내용은 실제로 올린 사진일 때만 받아들인다", () => {
+  const { messages, result } = load("02-정답.json");
+  const fromPhoto = withMistake(result, "sticker", {
+    value: "사진 속 문구♥",
+    evidence: ["없는 대화"],
+    source: "photo",
+    photo: 1,
+  });
+  const checked = checkResult(fromPhoto, messages, 1);
+  assert.equal(statusOf(checked, "sticker"), "ok");
+  assert.ok(checked.products[0].kind === "gift");
+  assert.deepEqual(checked.products[0].items.find(({ key }) => key === "sticker")?.evidence, []);
+  assert.equal(statusOf(checkResult(fromPhoto, messages, 0), "sticker"), "ambiguous");
+});
