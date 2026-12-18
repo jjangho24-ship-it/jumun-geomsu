@@ -1,9 +1,19 @@
+"use client";
+
 import Image from "next/image";
+import { useState } from "react";
 import { countNeedsCheck, hasUncheckedProduct, isHidden, needsCheck } from "@/lib/check";
 import { MASKED_PHONE } from "@/lib/mask";
 import { buildMessages } from "@/lib/messages";
-import { findPrice, isPricedAsOne, sumPrices, won } from "@/lib/prices";
-import type { Price } from "@/lib/prices";
+import {
+  DELIVERY_ZONES,
+  findDeliveryFee,
+  findPrice,
+  isDelivered,
+  sumPrices,
+  won,
+} from "@/lib/prices";
+import type { DeliveryZone, Price } from "@/lib/prices";
 import { ITEM_LABELS } from "@/lib/types";
 import type { OrderItem, OtherDetail, ReviewResult } from "@/lib/types";
 import { CopyMessage } from "./copy-message";
@@ -161,7 +171,7 @@ function DetailRow({ detail, photoUrls }: { detail: OtherDetail; photoUrls: stri
 }
 
 /** 가격표로 계산한 금액 */
-function PriceRow({ price, asOne }: { price: Price | null; asOne: boolean }) {
+function PriceRow({ price }: { price: Price | null }) {
   return (
     <div className="px-4 py-3 sm:px-5">
       <dt className="text-base text-soft">금액</dt>
@@ -175,13 +185,50 @@ function PriceRow({ price, asOne }: { price: Price | null; asOne: boolean }) {
             </p>
             <p className="text-base text-soft">
               {price.name} 1{price.unit} {won(price.unitPrice)}
-              {asOne
-                ? " (1개로 계산했어요)"
+              {price.isAssumedOne
+                ? " (개수가 없어 1개로 계산했어요)"
                 : price.count !== null && ` × ${price.count}${price.unit}`}
             </p>
           </>
         )}
       </dd>
+    </div>
+  );
+}
+
+/** 거리마다 배달료가 달라서 직원이 직접 고른다. 다시 누르면 취소된다 */
+function DeliveryPicker({
+  result,
+  zone,
+  onChange,
+}: {
+  result: ReviewResult;
+  zone: DeliveryZone | null;
+  onChange: (zone: DeliveryZone | null) => void;
+}) {
+  return (
+    <div role="group" aria-labelledby="delivery-fee" className="mt-3">
+      <p id="delivery-fee" className="font-bold">
+        배달 거리를 골라 주세요
+      </p>
+      <div className="mt-2 grid grid-cols-3 gap-2">
+        {DELIVERY_ZONES.map((each) => {
+          const isChosen = each === zone;
+          const fee = findDeliveryFee(result, each);
+          return (
+            <button
+              key={each.label}
+              type="button"
+              aria-pressed={isChosen}
+              onClick={() => onChange(isChosen ? null : each)}
+              className={`min-h-13 cursor-pointer rounded-lg border border-leaf px-1 py-2 text-base font-medium ${isChosen ? "bg-leaf text-white" : "text-leaf hover:bg-leaf-pale"}`}
+            >
+              <span className="block">{each.label}</span>
+              <span className="block font-bold">{fee === 0 ? "무료" : won(fee ?? each.fee)}</span>
+            </button>
+          );
+        })}
+      </div>
     </div>
   );
 }
@@ -193,11 +240,13 @@ export function ResultPanel({
   photoUrls,
 }: Review & { photoUrls: string[] }) {
   const count = countNeedsCheck(result);
-  const messages = buildMessages(result);
+  const [zone, setZone] = useState<DeliveryZone | null>(null);
   // 검수하지 않은 상품이 있으면 "빠진 내용이 없어요"라고 하지 않는다
   const hasUnchecked = hasUncheckedProduct(result);
   const prices = result.products.map(findPrice);
   const sum = sumPrices(prices);
+  const deliveryFee = sum !== null && zone ? findDeliveryFee(result, zone) : null;
+  const messages = buildMessages(result, deliveryFee);
 
   return (
     <div className="space-y-5">
@@ -242,7 +291,7 @@ export function ResultPanel({
             ) : (
               <ItemRows items={product.items} photoUrls={photoUrls} />
             )}
-            <PriceRow price={prices[index]} asOne={isPricedAsOne(product.kind)} />
+            <PriceRow price={prices[index]} />
           </dl>
         </section>
       ))}
@@ -250,15 +299,21 @@ export function ResultPanel({
       {result.products.length > 0 && (
         <section className="rounded-xl border border-line bg-panel p-4 sm:p-5">
           <h3 className="text-lg font-bold">
-            {sum === null ? "합계는 아직 계산하지 못했어요" : `합계 ${won(sum)}`}
+            {sum === null ? "합계는 아직 계산하지 못했어요" : `합계 ${won(sum + (deliveryFee ?? 0))}`}
           </h3>
           <p className="mt-1 text-base text-soft">
-            홈페이지 가격표 기준이에요. 배달료와 택배비, 추가 요금은 빠져 있어요.
+            홈페이지 가격표 기준이에요.{" "}
+            {deliveryFee === null
+              ? "배달료와 택배비, 추가 요금은 빠져 있어요."
+              : `상품 ${won(sum ?? 0)} + 배달료 ${deliveryFee === 0 ? "무료" : won(deliveryFee)}. 택배비와 추가 요금은 빠져 있어요.`}
             {messages?.kind === "confirm" &&
               (sum === null
                 ? " 금액을 정하지 못한 상품은 고객 문구에도 금액이 없어요."
                 : " 고객 문구에도 들어가니 보내기 전에 확인해 주세요.")}
           </p>
+          {sum !== null && result.products.some(isDelivered) && (
+            <DeliveryPicker result={result} zone={zone} onChange={setZone} />
+          )}
         </section>
       )}
 

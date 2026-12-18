@@ -2,7 +2,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { buildMessages } from "../lib/messages.ts";
-import { findPrice } from "../lib/prices.ts";
+import { DELIVERY_ZONES, findDeliveryFee, findPrice } from "../lib/prices.ts";
 import type { ItemKey, ProductKind } from "../lib/types.ts";
 
 function price(kind: ProductKind, values: Partial<Record<ItemKey, string>>) {
@@ -50,6 +50,44 @@ test("답례떡은 포장과 떡 종류로 제품을 찾는다", () => {
   assert.equal(gift("까망(찰떡)", "까망"), 51_000);
   assert.equal(gift("까망(찰떡 2p)", "까망"), 34_000);
   assert.equal(gift("찰떡 3p 답례", "투명 케이스"), 55_000);
+});
+
+test("케이크, 이바지, 상차림은 적힌 개수만큼 곱하고 없으면 1개로 계산한다", () => {
+  assert.equal(total("stickyCake", "찰떡케이크 중", "2개"), 150_000);
+  assert.equal(total("seolgiCake", "백설기케이크 3호", "x2"), 80_000);
+  assert.equal(total("wedding", "이바지떡 소", "두 개"), 300_000);
+  assert.equal(price("tableSet", { quantity: "2세트" })?.total, 240_000);
+  assert.equal(price("tableSet", {})?.isAssumedOne, true);
+});
+
+test("직원이 고른 거리로 배달료를 더하고, 기준 금액을 넘으면 무료로 한다", () => {
+  const item = (key: ItemKey, value: string) => ({
+    key,
+    status: "ok" as const,
+    value,
+    evidence: [],
+    previous: [],
+    candidates: [],
+    source: "chat" as const,
+  });
+  const order = (product: string) => ({
+    products: [
+      {
+        kind: "giftSet" as const,
+        name: "선물세트",
+        items: [item("product", product), item("quantity", "1개"), item("delivery", "배달")],
+      },
+    ],
+  });
+  const [near, middle, far] = DELIVERY_ZONES;
+  assert.equal(findDeliveryFee(order("백록"), near), 6_000);
+  assert.equal(findDeliveryFee(order("녹음숲"), near), 0);
+  assert.equal(findDeliveryFee(order("녹음숲"), middle), 12_000);
+  assert.equal(findDeliveryFee(order("밤빛3단"), far), 20_000);
+
+  const built = buildMessages(order("백록"), 6_000);
+  assert.ok(built?.kind === "confirm");
+  assert.ok(built.confirm.endsWith("상품 금액: 24,000원\n배달료: 6,000원\n합계: 30,000원"));
 });
 
 test("하나로 정해지지 않으면 금액을 짐작하지 않는다", () => {
@@ -105,7 +143,7 @@ test("고객 문구에 금액과 합계를 넣고, 모르는 금액이 있으면
   assert.ok(pickup.includes("- 금액: 150,000원\n"));
   assert.ok(pickup.includes("- 금액: 75,000원 (1개)"));
   assert.ok(pickup.endsWith("합계: 225,000원"));
-  assert.ok(confirm("배달", "찰떡케이크 중").endsWith("합계: 225,000원 (배달료·택배비 별도)"));
+  assert.ok(confirm("배달", "찰떡케이크 중").endsWith("합계: 225,000원 (배달료 별도)"));
 
   const unknown = confirm("매장 방문", "찰떡케이크");
   assert.ok(unknown.includes("- 금액: 150,000원"));

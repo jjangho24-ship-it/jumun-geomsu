@@ -147,6 +147,15 @@
             "source": "chat"
           },
           {
+            "key": "quantity",
+            "status": "none",
+            "value": null,
+            "evidence": [],
+            "previous": [],
+            "candidates": [],
+            "source": null
+          },
+          {
             "key": "lettering",
             "status": "ok",
             "value": "생신 축하드려요",

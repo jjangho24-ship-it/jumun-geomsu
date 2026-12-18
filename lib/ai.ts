@@ -3,7 +3,7 @@
 import OpenAI from "openai";
 import type { Response, ResponseInputContent } from "openai/resources/responses/responses";
 import type { ChatMessage } from "./chat.ts";
-import { CUSTOMER_KEYS, FORM_ITEMS, OPTIONAL_KEYS, PRODUCT_KINDS } from "./types.ts";
+import { CUSTOMER_KEYS, FORM_ITEMS, isOptional, PRODUCT_KINDS } from "./types.ts";
 import type { ItemKey, OrderItem, OtherDetail, ProductKind, ReviewResult } from "./types.ts";
 
 const DEFAULT_MODEL = "gpt-6.2-sol";
@@ -47,7 +47,7 @@ const INSTRUCTIONS = `너는 떡집 '떡하지'의 주문 검수 담당이다. �
 - seolgiType: 상차림의 설기 종류 (일반설기, 꿀설기). "백설기"는 일반설기로 본다.
 - band1, band2: 나무합 띠 문구 1과 2. 문구를 하나만 말했으면 band2는 missing이다.
 - seolgiText: 상차림 설기 12개에 들어갈 문구. 주문서 보기의 번호로 골랐으면 그 번호의 문구(百, 첫돌, ❤, 환갑, 칠순, 팔순)를 적는다. (7) 투명스티커를 골랐는데 문구가 없거나 두 가지를 섞으면 ambiguous.
-- quantity: 총수량
+- quantity: 총수량. 케이크, 이바지떡, 상차림은 "x2", "2개", "두 개"처럼 같은 상품을 2개 이상 주문했을 때만 ok로 하고 "2개"처럼 적는다. 개수 이야기가 없거나 하나면 none이다. "2단", "3호"는 크기이고, 상차림의 설기 12개는 구성이므로 수량이 아니다.
 - datetime: 받을 날짜와 시간
 - delivery: 매장 방문, 배달, 택배 같은 수령 방법. 배달이나 택배면 대화에 나온 장소도 적고, 전화번호는 적지 않는다.
 
@@ -105,12 +105,12 @@ const itemSchema = (statuses: string[]) =>
   });
 
 // 항목을 모두 꼭 채우게 해서 AI가 항목을 빼먹지 못하게 한다
-const itemsSchema = (keys: readonly ItemKey[]) =>
+const itemsSchema = (keys: readonly ItemKey[], kind?: ProductKind) =>
   object(
     Object.fromEntries(
       keys.map((key) => [
         key,
-        { $ref: OPTIONAL_KEYS.includes(key) ? "#/$defs/optionalItem" : "#/$defs/item" },
+        { $ref: isOptional(key, kind) ? "#/$defs/optionalItem" : "#/$defs/item" },
       ]),
     ),
   );
@@ -123,7 +123,7 @@ const schema = {
         kind,
         {
           type: "array",
-          items: object({ name: { type: "string" }, items: itemsSchema(FORM_ITEMS[kind]) }),
+          items: object({ name: { type: "string" }, items: itemsSchema(FORM_ITEMS[kind], kind) }),
         },
       ]),
     ),

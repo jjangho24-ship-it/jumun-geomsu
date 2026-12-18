@@ -2,7 +2,7 @@
 // AI가 문구를 쓰지 않으므로 주문 내용에 없는 정보가 섞이지 않는다.
 import { countNeedsCheck, isHidden, needsCheck } from "./check.ts";
 import { MASKED_ADDRESS, MASKED_PHONE } from "./mask.ts";
-import { findPrice, isPricedAsOne, sumPrices, won } from "./prices.ts";
+import { findPrice, sumPrices, won } from "./prices.ts";
 import { ITEM_LABELS } from "./types.ts";
 import type { ItemKey, OrderItem, ReviewResult } from "./types.ts";
 
@@ -98,15 +98,20 @@ const itemLines = (items: OrderItem[]) =>
         `- ${ITEM_LABELS[key]}: ${status === "none" ? "없음" : readable(value ?? "")}`,
     );
 
-/** 매장에서 찾아가는 주문이 아니면 배달료나 택배비가 더해질 수 있다 */
-const isPickup = (result: ReviewResult) =>
-  result.products.every(
-    (product) =>
-      product.kind !== "other" &&
-      product.items.some(({ key, value }) => key === "delivery" && /매장|방문/.test(value ?? "")),
-  );
+/** 합계에 아직 들어가지 않은 배달료나 택배비를 알린다 */
+function feeNote(result: ReviewResult, deliveryFee: number | null): string {
+  const extra = new Set<string>();
+  for (const product of result.products) {
+    const items = product.kind === "other" ? [] : product.items;
+    const delivery = items.find(({ key }) => key === "delivery")?.value ?? "";
+    const isKnown = /매장|방문|배달|택배/.test(delivery);
+    if ((delivery.includes("배달") && deliveryFee === null) || !isKnown) extra.add("배달료");
+    if (delivery.includes("택배") || !isKnown) extra.add("택배비");
+  }
+  return extra.size > 0 ? ` (${[...extra].join("·")} 별도)` : "";
+}
 
-function buildConfirm(result: ReviewResult): string {
+function buildConfirm(result: ReviewResult, deliveryFee: number | null): string {
   const prices = result.products.map(findPrice);
   const sum = sumPrices(prices);
   const products = result.products.map((product, index) => {
@@ -114,15 +119,21 @@ function buildConfirm(result: ReviewResult): string {
       product.kind === "other"
         ? product.details.map(({ label, value }) => `- ${label}: ${readable(value)}`)
         : itemLines(product.items);
-    const total = prices[index]?.total ?? null;
+    const price = prices[index];
+    const total = price?.total ?? null;
     // 금액을 정하지 못한 상품은 짐작해서 적지 않는다
     if (total !== null) {
-      lines.push(`- 금액: ${won(total)}${isPricedAsOne(product.kind) ? " (1개)" : ""}`);
+      lines.push(`- 금액: ${won(total)}${price?.isAssumedOne ? " (1개)" : ""}`);
     }
     return [`[${product.name}]`, ...lines].join("\n");
   });
   if (sum !== null) {
-    products.push(`합계: ${won(sum)}${isPickup(result) ? "" : " (배달료·택배비 별도)"}`);
+    const fee =
+      deliveryFee === null
+        ? []
+        : [`상품 금액: ${won(sum)}`, `배달료: ${deliveryFee === 0 ? "무료" : won(deliveryFee)}`];
+    const total = `합계: ${won(sum + (deliveryFee ?? 0))}${feeNote(result, deliveryFee)}`;
+    products.push([...fee, total].join("\n"));
   }
   // 가려진 연락처는 적어도 뜻이 없으니 뺀다
   const customer = itemLines((result.customer ?? []).filter(({ key }) => key !== "customerPhone"));
@@ -130,13 +141,19 @@ function buildConfirm(result: ReviewResult): string {
   return [GREETING, "주문 내역을 확인해 주세요. 맞으면 답장 부탁드려요.", ...products].join("\n\n");
 }
 
-/** checkResult를 거친 결과만 넣는다. 주문을 찾지 못했으면 null */
-export function buildMessages(result: ReviewResult): CustomerMessages | null {
+/**
+ * checkResult를 거친 결과만 넣는다. 주문을 찾지 못했으면 null.
+ * deliveryFee는 직원이 거리를 골라 정해진 배달료이고, 아직 고르지 않았으면 null이다.
+ */
+export function buildMessages(
+  result: ReviewResult,
+  deliveryFee: number | null = null,
+): CustomerMessages | null {
   if (result.products.length === 0) return null;
   if (countNeedsCheck(result) > 0) return { kind: "question", question: buildQuestion(result) };
   return {
     kind: "confirm",
-    confirm: buildConfirm(result),
+    confirm: buildConfirm(result, deliveryFee),
     done: "고객님, 주문이 완료되었습니다.\n예쁘고 맛있게 준비하겠습니다. 감사합니다!",
   };
 }

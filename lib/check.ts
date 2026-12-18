@@ -2,8 +2,15 @@
 // 하나라도 어긋나면 값을 믿지 않고 "확인 필요"로 바꾼다.
 import type { ChatMessage } from "./chat.ts";
 import { MASKED_PHONE } from "./mask.ts";
-import { CUSTOMER_KEYS, FORM_ITEMS, OPTIONAL_KEYS } from "./types.ts";
-import type { CheckedProduct, ItemKey, OrderItem, OtherDetail, ReviewResult } from "./types.ts";
+import { CUSTOMER_KEYS, FORM_ITEMS, isOneByDefault, isOptional } from "./types.ts";
+import type {
+  CheckedProduct,
+  ItemKey,
+  OrderItem,
+  OtherDetail,
+  ProductKind,
+  ReviewResult,
+} from "./types.ts";
 
 const VAGUE = /저번|지난\s*번|예전처럼|전이랑|알아서|아무거나|적당히|대충|비슷하게/;
 const DATE = /\d{1,2}\s*월\s*\d{1,2}\s*일|\d{1,2}\s*[/.]\s*\d{1,2}|\d{4}-\d{1,2}-\d{1,2}|\d{1,2}\s*일/;
@@ -27,6 +34,9 @@ const FORM_CHOICES = /^\([^()]*\/[^()]*\)$/;
 
 const countLetters = (text: string) =>
   [...new Intl.Segmenter("ko", { granularity: "grapheme" }).segment(text.replace(/\s/g, ""))].length;
+
+/** "찰떡케이크 중 x2"처럼 제품 이름에 붙여 적은 개수 */
+const TIMES = /(?<![a-z])[x×*]\s*(?:[2-9]|\d{2,})/i;
 
 const squeeze = (text: string) => text.replace(/\s+/g, " ").trim();
 
@@ -150,6 +160,7 @@ function checkItem(
   found: OrderItem[],
   texts: string[],
   photoCount: number,
+  kind?: ProductKind,
 ): OrderItem {
   if (found.length === 0) return emptyItem(key);
 
@@ -175,7 +186,7 @@ function checkItem(
   if (item.status === "none") {
     const evidence = realOnly(item.evidence);
     // 스티커는 고객이 필요 없다고 말했을 때만 뺀다
-    const isAllowed = OPTIONAL_KEYS.includes(key) && (key !== "sticker" || evidence.length > 0);
+    const isAllowed = isOptional(key, kind) && (key !== "sticker" || evidence.length > 0);
     return isAllowed ? { ...emptyItem(key), status: "none", evidence } : emptyItem(key);
   }
 
@@ -223,9 +234,18 @@ function linkItems(product: CheckedProduct): CheckedProduct {
     ...(cake?.candidates ?? []),
   ].some((text) => MINI.test(text));
   const noSticker = find("sticker")?.status === "none";
+  const named = find("product");
+  const hasTimes = [named?.value ?? "", ...(named?.evidence ?? [])].some((text) => TIMES.test(text));
   return {
     ...product,
-    items: product.items.map((item) => {
+    items: product.items.map((item): OrderItem => {
+      if (item.key === "quantity" && isOneByDefault(product.kind)) {
+        if (item.status !== "none" && item.status !== "missing") return item;
+        // "x2"라고 적혀 있는데 AI가 개수를 놓쳤으면 1개로 넘기지 않는다
+        return hasTimes
+          ? { ...emptyItem(item.key), status: "ambiguous", reason: "개수를 다시 확인해 주세요" }
+          : { ...emptyItem(item.key), status: "none" };
+      }
       if (item.key === "stickerDesign") {
         if (noSticker) return { ...emptyItem(item.key), status: "none" };
         if (item.status === "none") return emptyItem(item.key);
@@ -262,13 +282,14 @@ export function checkResult(
     const said = item.evidence.filter((quote) => !menus.some((menu) => menu.includes(squeeze(quote))));
     return CHOICES[item.key] && said.length > 0 ? { ...item, evidence: said } : item;
   }
-  const checkAll = (keys: readonly ItemKey[], items: OrderItem[]) =>
+  const checkAll = (keys: readonly ItemKey[], items: OrderItem[], kind?: ProductKind) =>
     keys.map((key) =>
       checkItem(
         key,
         items.filter((item) => item.key === key).map(dropMenuQuotes),
         texts,
         photoCount,
+        kind,
       ),
     );
   const products = result.products.map((product) =>
@@ -277,7 +298,7 @@ export function checkResult(
           ...product,
           details: product.details.map((detail) => checkDetail(detail, texts, photoCount)),
         }
-      : linkItems({ ...product, items: checkAll(FORM_ITEMS[product.kind], product.items) }),
+      : linkItems({ ...product, items: checkAll(FORM_ITEMS[product.kind], product.items, product.kind) }),
   );
   if (!result.customer) return { products };
 

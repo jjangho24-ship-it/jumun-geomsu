@@ -43,10 +43,10 @@ export const FORM_ITEMS = {
     "delivery",
   ],
   giftSet: ["product", "quantity", "datetime", "delivery"],
-  stickyCake: ["product", "candle", "datetime", "delivery"],
-  seolgiCake: ["product", "lettering", "candle", "datetime", "delivery"],
-  wedding: ["product", "wrapColor", "datetime", "delivery"],
-  tableSet: ["seolgiType", "band1", "band2", "seolgiText", "datetime", "delivery"],
+  stickyCake: ["product", "quantity", "candle", "datetime", "delivery"],
+  seolgiCake: ["product", "quantity", "lettering", "candle", "datetime", "delivery"],
+  wedding: ["product", "quantity", "wrapColor", "datetime", "delivery"],
+  tableSet: ["quantity", "seolgiType", "band1", "band2", "seolgiText", "datetime", "delivery"],
   bulk: ["product", "quantity", "datetime", "delivery"],
 } as const satisfies Record<string, readonly ItemKey[]>;
 
@@ -64,6 +64,14 @@ export const OPTIONAL_KEYS: readonly ItemKey[] = [
   "stickerDesign",
   "parcel",
 ];
+
+/** 개수를 말하지 않으면 1개로 보는 상품. 주문서에 수량 칸이 없다 */
+export const isOneByDefault = (kind: ProductKind) =>
+  kind === "stickyCake" || kind === "seolgiCake" || kind === "wedding" || kind === "tableSet";
+
+/** "필요 없음"으로 둘 수 있는 항목인지 */
+export const isOptional = (key: ItemKey, kind?: ProductKind) =>
+  OPTIONAL_KEYS.includes(key) || (key === "quantity" && kind !== undefined && isOneByDefault(kind));
 
 /** 확인됨 / 대화에 없음 / 답이 여러 개이거나 구체적이지 않음 / 이 주문에는 필요 없음 */
 export type ItemStatus = "ok" | "missing" | "ambiguous" | "none";

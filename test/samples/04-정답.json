@@ -43,6 +43,15 @@
         "name": "상차림",
         "items": [
           {
+            "key": "quantity",
+            "status": "none",
+            "value": null,
+            "evidence": [],
+            "previous": [],
+            "candidates": [],
+            "source": null
+          },
+          {
             "key": "seolgiType",
             "status": "ok",
             "value": "꿀설기",

@@ -84,6 +84,14 @@ const cases: FormCase[] = [
     products: [{ kind: "bulk", check: ["delivery"], values: { quantity: "30개" } }],
   },
   {
+    title: "찰떡케이크 x2, 개수를 놓치지 않음",
+    chat: [
+      "<찰떡케이크 주문서>\n\n1. 주문자 성함 : 노을빛\n2. 주문자 연락처 : 010-0000-0011\n3. 필요하신 날짜 및 시간 : 1월 21일 오전 9시\n4. 주문하실 제품명 : 찰떡케이크 중 x2\n5. 서비스 초 제공여부 : 하트초\n     (하트초/숫자초)",
+      "매장으로 찾으러 갈게요",
+    ],
+    products: [{ kind: "stickyCake", values: { quantity: "2개" } }],
+  },
+  {
     title: "택배, 받는 분 연락처 빠짐",
     chat: [
       "녹음1단 2개 택배로 보내고 싶어요",

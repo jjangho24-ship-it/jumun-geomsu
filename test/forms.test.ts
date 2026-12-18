@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { checkResult, countNeedsCheck } from "../lib/check.ts";
 import { buildMessages } from "../lib/messages.ts";
-import { CUSTOMER_KEYS, FORM_ITEMS, PRODUCT_KINDS } from "../lib/types.ts";
+import { CUSTOMER_KEYS, FORM_ITEMS, isOneByDefault, PRODUCT_KINDS } from "../lib/types.ts";
 import type { ItemKey, ItemStatus, OrderItem, ProductKind } from "../lib/types.ts";
 
 type Said = Partial<Record<ItemKey, [value: string | null, evidence: string, status?: ItemStatus]>>;
@@ -41,7 +41,8 @@ test("상품마다 주문서에 있는 항목이 빠지면 모두 확인 필요�
     const { result } = check(kind, {});
     // 주문자 성함과 연락처 2개를 더한다. 택배가 아니면 받는 분은 묻지 않는다
     // 답례떡은 떡 종류를 모르면 미니설기 2가지를 아직 묻지 않는다
-    const notYet = kind === "gift" ? 2 : 0;
+    // 케이크, 이바지, 상차림은 개수가 없으면 1개로 보고 묻지 않는다
+    const notYet = kind === "gift" ? 2 : isOneByDefault(kind) ? 1 : 0;
     assert.equal(countNeedsCheck(result), FORM_ITEMS[kind].length + 2 - notYet, kind);
     const built = buildMessages(result);
     assert.ok(built?.kind === "question");
@@ -91,6 +92,15 @@ test("케이크: 양식에 있던 보기는 고객의 답으로 보지 않는다
   assert.equal(candle("(하트초/숫자초)"), "ambiguous");
   assert.equal(candle("5. 서비스 초 제공여부 : 하트초"), "ok");
   assert.equal(check("seolgiCake", { lettering: ["없음", "문구는 없어도 돼요"] }).status("lettering"), "ok");
+});
+
+test("케이크: 개수가 없으면 1개로 보고, x2를 AI가 놓치면 확인 필요로 알린다", () => {
+  const quantity = (line: string, said: Said = {}) =>
+    check("stickyCake", { product: ["찰떡케이크 중", line], ...said }).status("quantity");
+  assert.equal(quantity("찰떡케이크 중"), "none");
+  assert.equal(quantity("찰떡케이크 중 x2", { quantity: ["2개", "찰떡케이크 중 x2"] }), "ok");
+  assert.equal(quantity("찰떡케이크 중 x2", { quantity: [null, "", "none"] }), "ambiguous");
+  assert.equal(quantity("찰떡케이크 중 x2", { quantity: ["3개", "찰떡케이크 중 x2"] }), "ambiguous");
 });
 
 test("답례떡: 스티커와 미니설기는 필요 없을 때만 건너뛴다", () => {

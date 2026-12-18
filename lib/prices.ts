@@ -1,7 +1,8 @@
 // 홈페이지 가격표(docs/상품정보.md, 2026-12-18 기준)로 상품별 금액을 계산한다.
 // 어떤 제품인지 하나로 정해지지 않으면 짐작하지 않고 null을 돌려준다.
 // 홈페이지 가격이 바뀌면 이 파일과 docs/상품정보.md를 함께 고친다.
-import type { CheckedProduct, ItemKey, OtherProduct, ProductKind } from "./types.ts";
+import { isOneByDefault } from "./types.ts";
+import type { CheckedProduct, ItemKey, OtherProduct, ProductKind, ReviewResult } from "./types.ts";
 
 type Unit = "개" | "말" | "kg";
 type Entry = {
@@ -23,11 +24,9 @@ export type Price = {
   /** 수량을 모르면 null */
   count: number | null;
   total: number | null;
+  /** 개수 이야기가 없어서 1개로 본 것 */
+  isAssumedOne: boolean;
 };
-
-/** 수량을 따로 확인하지 않는 상품은 1개로 계산한다 */
-export const isPricedAsOne = (kind: ProductKind | "other") =>
-  kind === "stickyCake" || kind === "seolgiCake" || kind === "wedding" || kind === "tableSet";
 
 const each = (name: string, price: number, word = name, size?: string): Entry => ({
   name,
@@ -192,16 +191,17 @@ function findGift(text: string): Entry | null {
   return kind === "찰떡" && byPiece[piece] ? gift(`찰떡 ${piece}p 답례`, byPiece[piece]) : null;
 }
 
+const COUNT_WORDS = ["하나", "둘", "셋", "넷"];
 const COUNTS = ["한", "두", "세", "네", "다섯", "여섯", "일곱", "여덟", "아홉", "열"];
 
-/** "총 30개" → 30개. "30개씩 2박스"처럼 계산이 필요한 수량은 null */
+/** "총 30개", "x2" → 30개, 2개. "30개씩 2박스"처럼 계산이 필요한 수량은 null */
 function readCount(text: string): { count: number; unit: Unit } | null {
   const [, number, said] =
     text
       .replace(/[,\s]/g, "")
-      .match(/^총?(\d+(?:\.\d+)?|[가-힣]+?)(개|세트|말|kg|킬로)?$/i) ?? [];
+      .match(/^(?:총|[x×*])?(\d+(?:\.\d+)?|[가-힣]+?)(개|세트|말|kg|킬로)?$/i) ?? [];
   if (!number) return null;
-  const count = /^\d/.test(number) ? Number(number) : COUNTS.indexOf(number) + 1;
+  const count = /^\d/.test(number) ? Number(number) : Math.max(COUNTS.indexOf(number), COUNT_WORDS.indexOf(number)) + 1;
   if (count <= 0) return null;
   if (said === "말") return { count, unit: "말" };
   return { count, unit: /^(?:kg|킬로)$/i.test(said ?? "") ? "kg" : "개" };
@@ -222,17 +222,22 @@ export function findPrice(product: CheckedProduct | OtherProduct): Price | null 
   if (!entry) return null;
 
   const said = valueOf("quantity");
-  const quantity = isPricedAsOne(product.kind) ? { count: 1, unit: "개" as const } : readCount(said);
+  // 개수가 애매하면 1개로 보지 않는다
+  const isAssumedOne =
+    isOneByDefault(product.kind) &&
+    (product.items.find(({ key }) => key === "quantity")?.status ?? "none") === "none";
+  const quantity = isAssumedOne ? { count: 1, unit: "개" as const } : readCount(said);
   if (!quantity) {
     // 수량을 아직 모르면 1개 값만 알려 준다
     const unitPrice = entry.prices.개;
     if (said || product.kind === "bulk" || !unitPrice) return null;
-    return { name: entry.name, unit: "개", unitPrice, count: null, total: null };
+    return { name: entry.name, unit: "개", unitPrice, count: null, total: null, isAssumedOne };
   }
   const { count, unit } = quantity;
   const unitPrice = entry.prices[unit];
   if (!unitPrice) return null;
-  return { name: entry.name, unit, unitPrice, count, total: Math.round(unitPrice * count) };
+  const total = Math.round(unitPrice * count);
+  return { name: entry.name, unit, unitPrice, count, total, isAssumedOne };
 }
 
 /** 모든 상품의 금액을 알 때만 더한다. 하나라도 모르면 null */
@@ -243,6 +248,25 @@ export function sumPrices(prices: (Price | null)[]): number | null {
     sum += price.total;
   }
   return sum;
+}
+
+/** 배달료(docs/상품정보.md). 거리는 직원이 고른다 */
+export const DELIVERY_ZONES = [
+  { label: "10km 미만", fee: 6_000, freeFrom: 50_000 },
+  { label: "10~20km", fee: 12_000, freeFrom: 100_000 },
+  { label: "20~30km", fee: 20_000, freeFrom: 300_000 },
+] as const;
+export type DeliveryZone = (typeof DELIVERY_ZONES)[number];
+
+export const isDelivered = (product: ReviewResult["products"][number]) =>
+  product.kind !== "other" &&
+  product.items.some(({ key, value }) => key === "delivery" && value?.includes("배달"));
+
+/** 배달하는 상품의 금액이 기준을 넘으면 무료다 */
+export function findDeliveryFee({ products }: ReviewResult, zone: DeliveryZone): number | null {
+  const amount = sumPrices(products.filter(isDelivered).map(findPrice));
+  if (amount === null) return null;
+  return amount >= zone.freeFrom ? 0 : zone.fee;
 }
 
 export const won = (amount: number) => `${amount.toLocaleString("ko-KR")}원`;
