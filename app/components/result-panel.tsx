@@ -1,5 +1,5 @@
 import Image from "next/image";
-import { countNeedsCheck } from "@/lib/check";
+import { countNeedsCheck, hasUncheckedProduct } from "@/lib/check";
 import { buildMessages } from "@/lib/messages";
 import { ITEM_LABELS } from "@/lib/types";
 import type { OrderItem, OtherDetail, ReviewResult } from "@/lib/types";
@@ -153,19 +153,23 @@ export function ResultPanel({
 }: Review & { photoUrls: string[] }) {
   const count = countNeedsCheck(result);
   const messages = buildMessages(result);
+  // 검수하지 않은 상품이 있으면 "빠진 내용이 없어요"라고 하지 않는다
+  const hasUnchecked = hasUncheckedProduct(result);
 
   return (
     <div className="space-y-5">
       <section
         aria-label="검수 결과"
-        className={`rounded-xl p-4 text-white sm:p-5 ${count > 0 ? "bg-warn" : "bg-leaf"}`}
+        className={`rounded-xl p-4 text-white sm:p-5 ${count > 0 || hasUnchecked ? "bg-warn" : "bg-leaf"}`}
       >
         <h2 className="text-xl font-bold">
           {messages === null
             ? "주문 내용을 찾지 못했어요"
             : count > 0
               ? `확인 필요 ${count}개`
-              : "빠진 내용이 없어요"}
+              : hasUnchecked
+                ? "직접 확인할 상품이 있어요"
+                : "빠진 내용이 없어요"}
         </h2>
         {range && (
           <p className="mt-1 text-base">
@@ -211,7 +215,11 @@ export function ResultPanel({
           <CopyMessage title="1. 주문 내역 확인" text={messages.confirm} />
           <CopyMessage
             title="2. 주문 완료 안내"
-            note="고객이 맞다고 답장한 뒤에 보내세요."
+            note={
+              hasUnchecked
+                ? "빠진 내용이 없는지 직접 확인하고, 고객이 맞다고 답장한 뒤에 보내세요."
+                : "고객이 맞다고 답장한 뒤에 보내세요."
+            }
             text={messages.done}
           />
         </>

@@ -8,7 +8,7 @@ const VAGUE = /저번|지난\s*번|예전처럼|전이랑|알아서|아무거나
 const DATE = /\d{1,2}\s*월\s*\d{1,2}\s*일|\d{1,2}\s*[/.]\s*\d{1,2}|\d{4}-\d{1,2}-\d{1,2}|\d{1,2}\s*일/;
 const TIME = /\d{1,2}\s*시|\d{1,2}:\d{2}|정오|[가-힣]+\s*시(?:\s|$|반|까지|에)/;
 // 문구 끝에 붙어 있으면 문구의 일부로 보는 기호
-const MARK_AFTER = /^(?:\p{S}|[.!?~])/u;
+const MARK_AFTER = /^(?:\p{S}|[.!?~]| +\p{So})/u;
 const MARK_BEFORE = /\p{S}$/u;
 
 const squeeze = (text: string) => text.replace(/\s+/g, " ").trim();
@@ -29,17 +29,39 @@ function emptyItem(key: ItemKey): OrderItem {
 }
 
 /** 문구 앞뒤의 하트나 느낌표가 잘려 나갔는지 확인한다 */
-function isCutOff(value: string, texts: string[]): boolean {
-  let found = false;
-  for (const text of texts) {
-    for (let at = text.indexOf(value); at !== -1; at = text.indexOf(value, at + 1)) {
-      found = true;
-      const before = text.slice(0, at);
-      const after = text.slice(at + value.length);
-      if (!MARK_BEFORE.test(before) && !MARK_AFTER.test(after)) return false;
-    }
+function isCutOff(value: string, text: string): boolean {
+  for (let at = text.indexOf(value); at !== -1; at = text.indexOf(value, at + 1)) {
+    const before = text.slice(0, at);
+    const after = text.slice(at + value.length);
+    if (!MARK_BEFORE.test(before) && !MARK_AFTER.test(after)) return false;
   }
-  return found;
+  return true;
+}
+
+const HOURS = ["한", "두", "세", "네", "다섯", "여섯", "일곱", "여덟", "아홉", "열", "열한", "열두"];
+const HOUR_WORD = new RegExp(`(?<![가-힣])(${[...HOURS].reverse().join("|")})\\s*시`, "g");
+
+const numbersIn = (text: string) => (text.match(/\d+/g) ?? []).map(Number);
+
+/** 날짜와 시간의 숫자가 모두 근거 대화에 있는지 확인한다 */
+function isSameDatetime(value: string, evidence: string): boolean {
+  const said = evidence
+    .replace(HOUR_WORD, (_, word: string) => `${HOURS.indexOf(word) + 1}시`)
+    .replace(/정오/g, "12시")
+    .replace(/시\s*반/g, "시 30분");
+  const given = new Set(numbersIn(said));
+  // "15시"를 "오후 3시"로 적는 것은 같은 시각이다
+  for (const [, hour] of said.matchAll(/(\d{1,2})\s*(?:시|:)/g)) {
+    if (Number(hour) > 12) given.add(Number(hour) - 12);
+    else if (/오후|저녁|낮/.test(said)) given.add(Number(hour) + 12);
+  }
+  // 고객이 "19일"이라고만 했을 때 앞에 붙인 달은 비교하지 않는다
+  const saidMonth = /월|\d\s*[/.-]\s*\d/.test(said);
+  const wanted = value
+    .replace(/정오/g, "12시")
+    .replace(/시\s*반/g, "시 30분")
+    .replace(/\d+\s*월/, (month) => (saidMonth ? month : ""));
+  return numbersIn(wanted).every((number) => number === 0 || given.has(number));
 }
 
 /** 확정된 값에서 문제를 찾아 까닭을 돌려준다. 문제가 없으면 null */
@@ -53,10 +75,10 @@ function findProblem(item: OrderItem, value: string, texts: string[]): string | 
       return "근거가 되는 대화를 찾지 못했어요";
     }
     if (item.key === "sticker") {
-      const inEvidence = item.evidence.filter((quote) => quote.includes(value));
-      const places = inEvidence.length > 0 ? inEvidence : texts;
-      if (!places.some((text) => text.includes(value))) return "스티커 문구가 대화와 똑같지 않아요";
-      if (isCutOff(value, places)) return "스티커 문구의 기호가 빠졌을 수 있어요";
+      // AI가 근거를 옮기면서 하트를 빠뜨릴 수 있으니, 근거가 아니라 마지막으로 나온 대화 원문과 비교한다
+      const original = texts.findLast((text) => text.includes(value));
+      if (original === undefined) return "스티커 문구가 대화와 똑같지 않아요";
+      if (isCutOff(value, original)) return "스티커 문구의 기호가 빠졌을 수 있어요";
     }
     if (item.key === "quantity") {
       const evidence = item.evidence.join(" ").replaceAll(",", "");
@@ -65,6 +87,9 @@ function findProblem(item: OrderItem, value: string, texts: string[]): string | 
       if (given.length > 0 && !wanted.every((number) => given.includes(number))) {
         return "수량이 대화와 달라요";
       }
+    }
+    if (item.key === "datetime" && !isSameDatetime(value, item.evidence.join(" "))) {
+      return "날짜나 시간이 대화와 달라요";
     }
   }
   // 문구에는 어떤 말이든 들어갈 수 있으니 애매한 말 검사는 하지 않는다
@@ -175,6 +200,10 @@ export function checkResult(
     ),
   };
 }
+
+/** 답례떡이 아닌 상품은 필수 항목을 검수하지 않으므로 직원이 직접 확인해야 한다 */
+export const hasUncheckedProduct = (result: ReviewResult) =>
+  result.products.some(({ kind }) => kind === "other");
 
 /** "확인 필요" 개수 */
 export function countNeedsCheck(result: ReviewResult): number {

@@ -36,7 +36,19 @@ function askItem({ key, candidates }: OrderItem): string {
 
 function buildQuestion(result: ReviewResult): string {
   const needsName = result.products.length > 1;
+  const gifts = result.products.filter((product) => product.kind === "gift");
   const questions: string[] = [];
+
+  /** 날짜와 수령 방법은 한 번만 묻되, 일부 상품만 정해지지 않았으면 어느 상품인지 적는다 */
+  function askOnce(item: OrderItem): string {
+    const question = askItem(item);
+    const waiting = gifts.filter(({ items }) =>
+      items.some((each) => each.key === item.key && each.status !== "ok" && askItem(each) === question),
+    );
+    if (waiting.length === gifts.length) return question;
+    return `[${waiting.map(({ name }) => name).join(", ")}] ${question}`;
+  }
+
   for (const product of result.products) {
     const name = needsName ? `[${product.name}] ` : "";
     if (product.kind === "other") {
@@ -47,7 +59,7 @@ function buildQuestion(result: ReviewResult): string {
     }
     for (const item of product.items) {
       if (item.status === "ok") continue;
-      questions.push((ASK_ONCE.includes(item.key) ? "" : name) + askItem(item));
+      questions.push(ASK_ONCE.includes(item.key) ? askOnce(item) : name + askItem(item));
     }
   }
   const unique = [...new Set(questions)];

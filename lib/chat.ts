@@ -78,6 +78,21 @@ export function parseChat(input: string): ChatMessage[] {
 }
 
 /**
+ * 대화 칸의 글이 다른 대화로 통째로 바뀌었는지 확인한다.
+ * 이어 쓰거나 일부만 지운 것은 같은 대화로 본다.
+ */
+export function isOtherChat(before: string, after: string): boolean {
+  const shorter = Math.min(before.length, after.length);
+  if (before.trim().length < 20) return false;
+  let start = 0;
+  while (start < shorter && before[start] === after[start]) start++;
+  let end = 0;
+  while (end < shorter - start && before.at(-1 - end) === after.at(-1 - end)) end++;
+  const kept = start + end;
+  return kept < before.length / 2 && kept < after.length / 2;
+}
+
+/**
  * 고객의 답장을 대화 끝에 이어 붙인다. "1번은 상자로, 2번은 첫 번째 거요" 같은 답장을
  * 이해할 수 있게 앱이 만든 질문도 함께 붙인다. CSV에는 질문이 이미 들어 있으므로 답장만 붙인다.
  */

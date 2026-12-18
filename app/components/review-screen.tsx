@@ -2,7 +2,7 @@
 
 import { useRef, useState } from "react";
 import type { ChangeEvent, FormEvent } from "react";
-import { appendReply, getRange, parseChat } from "@/lib/chat";
+import { appendReply, getRange, isOtherChat, parseChat } from "@/lib/chat";
 import { buildMessages } from "@/lib/messages";
 import type { Sample } from "@/lib/samples";
 import type { Photo } from "@/lib/photos";
@@ -50,6 +50,18 @@ export function ReviewScreen({ samples }: { samples: Sample[] }) {
   function openChat(nextText: string, nextDate: string) {
     changeInput(nextText, nextDate);
     replacePhotos([]);
+  }
+
+  function editChat(nextText: string) {
+    if (!isOtherChat(text, nextText)) {
+      changeInput(nextText, startDate);
+      return;
+    }
+    // 지우지 않고 덮어 붙였을 때도 앞 고객의 사진과 시작 날짜가 남지 않게 한다
+    openChat(nextText, "");
+    if (photos.length > 0) {
+      setError("다른 대화로 바뀌어서 앞 사진을 뺐어요. 같은 주문이면 사진을 다시 올려 주세요.");
+    }
   }
 
   function replacePhotos(next: Photo[]) {
@@ -151,7 +163,7 @@ export function ReviewScreen({ samples }: { samples: Sample[] }) {
           <textarea
             id="chat"
             value={text}
-            onChange={(event) => changeInput(event.target.value, startDate)}
+            onChange={(event) => editChat(event.target.value)}
             placeholder="카카오톡 대화를 붙여넣어 주세요"
             spellCheck={false}
             className="mt-2 block h-64 w-full resize-y rounded-lg border border-line p-3 text-base placeholder:text-soft lg:h-80"
