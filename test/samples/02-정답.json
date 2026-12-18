@@ -1,0 +1,87 @@
+{
+  "chats": [
+    "02-중간에-바뀜.csv"
+  ],
+  "startDate": null,
+  "result": {
+    "products": [
+      {
+        "kind": "gift",
+        "name": "답례떡",
+        "items": [
+          {
+            "key": "riceCake",
+            "status": "ok",
+            "value": "영양찰떡 1개씩",
+            "evidence": [
+              "영양찰떡 1개씩이요"
+            ],
+            "previous": [],
+            "candidates": [],
+            "source": "chat"
+          },
+          {
+            "key": "packaging",
+            "status": "ok",
+            "value": "개별포장해서 25개씩 봉지에 담기",
+            "evidence": [
+              "개별포장해서 25개씩 봉지에 담아주세요"
+            ],
+            "previous": [],
+            "candidates": [],
+            "source": "chat"
+          },
+          {
+            "key": "sticker",
+            "status": "ok",
+            "value": "6학년 졸업을 축하합니다♥",
+            "evidence": [
+              "스티커도 6학년 졸업을 축하합니다♥ 이렇게 하트 넣어주세요"
+            ],
+            "previous": [
+              "6학년 졸업을 축하합니다"
+            ],
+            "candidates": [],
+            "source": "chat"
+          },
+          {
+            "key": "quantity",
+            "status": "ok",
+            "value": "100개",
+            "evidence": [
+              "80개 말고 100개로 바꿔주세요"
+            ],
+            "previous": [
+              "80개"
+            ],
+            "candidates": [],
+            "source": "chat"
+          },
+          {
+            "key": "datetime",
+            "status": "ok",
+            "value": "12월 22일 오전 9시 30분까지",
+            "evidence": [
+              "12월 22일에 별빛초등학교로 배달 부탁드려요",
+              "오전 9시 30분까지요"
+            ],
+            "previous": [],
+            "candidates": [],
+            "source": "chat"
+          },
+          {
+            "key": "delivery",
+            "status": "ok",
+            "value": "별빛초등학교로 배달",
+            "evidence": [
+              "별빛초등학교로 배달 부탁드려요"
+            ],
+            "previous": [],
+            "candidates": [],
+            "source": "chat"
+          }
+        ]
+      }
+    ]
+  }
+}

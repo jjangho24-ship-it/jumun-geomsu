@@ -1,0 +1,83 @@
+{
+  "chats": [
+    "01-빠짐과-두가지-문구.csv",
+    "01-답장.csv"
+  ],
+  "startDate": null,
+  "result": {
+    "products": [
+      {
+        "kind": "gift",
+        "name": "답례떡",
+        "items": [
+          {
+            "key": "riceCake",
+            "status": "ok",
+            "value": "꿀설기 1개, 약밥 1개씩",
+            "evidence": [
+              "꿀설기 1개랑 약밥 1개씩 넣어서 50세트요"
+            ],
+            "previous": [],
+            "candidates": [],
+            "source": "chat"
+          },
+          {
+            "key": "packaging",
+            "status": "ok",
+            "value": "투명봉투에 한 세트씩 개별포장",
+            "evidence": [
+              "포장은 투명봉투에 한 세트씩 개별포장 부탁드려요"
+            ],
+            "previous": [],
+            "candidates": [],
+            "source": "chat"
+          },
+          {
+            "key": "sticker",
+            "status": "ok",
+            "value": "서준이 첫 돌♡ 감사합니다.",
+            "evidence": [
+              "스티커는 첫번째 걸로 할게요! 서준이 첫 돌♡ 감사합니다."
+            ],
+            "previous": [],
+            "candidates": [],
+            "source": "chat"
+          },
+          {
+            "key": "quantity",
+            "status": "ok",
+            "value": "50세트",
+            "evidence": [
+              "50세트요"
+            ],
+            "previous": [],
+            "candidates": [],
+            "source": "chat"
+          },
+          {
+            "key": "datetime",
+            "status": "ok",
+            "value": "12월 19일 오전 11시",
+            "evidence": [
+              "12월 19일 오전 11시에 매장으로 찾으러 갈게요"
+            ],
+            "previous": [],
+            "candidates": [],
+            "source": "chat"
+          },
+          {
+            "key": "delivery",
+            "status": "ok",
+            "value": "매장 방문",
+            "evidence": [
+              "매장으로 찾으러 갈게요"
+            ],
+            "previous": [],
+            "candidates": [],
+            "source": "chat"
+          }
+        ]
+      }
+    ]
+  }
+}

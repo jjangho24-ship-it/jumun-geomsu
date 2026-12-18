@@ -1,0 +1,107 @@
+{
+  "chats": [
+    "03-예전주문과-애매한-답.csv"
+  ],
+  "startDate": "2026-12-01",
+  "result": {
+    "products": [
+      {
+        "kind": "gift",
+        "name": "답례떡",
+        "items": [
+          {
+            "key": "riceCake",
+            "status": "ok",
+            "value": "흑임자인절미 2개씩",
+            "evidence": [
+              "흑임자인절미 2개씩 120세트요"
+            ],
+            "previous": [],
+            "candidates": [],
+            "source": "chat"
+          },
+          {
+            "key": "packaging",
+            "status": "ambiguous",
+            "value": null,
+            "evidence": [
+              "스티커는 저번처럼 해주시고 포장은 알아서 예쁘게 해주세요ㅎㅎ"
+            ],
+            "previous": [],
+            "candidates": [],
+            "source": "chat"
+          },
+          {
+            "key": "sticker",
+            "status": "ambiguous",
+            "value": null,
+            "evidence": [
+              "스티커는 저번처럼 해주시고 포장은 알아서 예쁘게 해주세요ㅎㅎ"
+            ],
+            "previous": [],
+            "candidates": [],
+            "source": "chat"
+          },
+          {
+            "key": "quantity",
+            "status": "ok",
+            "value": "120세트",
+            "evidence": [
+              "120세트요"
+            ],
+            "previous": [],
+            "candidates": [],
+            "source": "chat"
+          },
+          {
+            "key": "datetime",
+            "status": "ambiguous",
+            "value": null,
+            "evidence": [
+              "12월 26일 오후쯤이요"
+            ],
+            "previous": [],
+            "candidates": [],
+            "source": "chat"
+          },
+          {
+            "key": "delivery",
+            "status": "missing",
+            "value": null,
+            "evidence": [],
+            "previous": [],
+            "candidates": [],
+            "source": null
+          }
+        ]
+      },
+      {
+        "kind": "other",
+        "name": "떡케이크",
+        "details": [
+          {
+            "label": "종류",
+            "value": "초코설기 2호",
+            "evidence": [
+              "초코설기 2호에 문구는 생신 축하드려요"
+            ]
+          },
+          {
+            "label": "문구",
+            "value": "생신 축하드려요",
+            "evidence": [
+              "초코설기 2호에 문구는 생신 축하드려요"
+            ]
+          },
+          {
+            "label": "수량",
+            "value": "1개",
+            "evidence": [
+              "떡케이크도 하나 추가할게요"
+            ]
+          }
+        ]
+      }
+    ]
+  }
+}

@@ -1,0 +1,84 @@
+{
+  "chats": [
+    "01-빠짐과-두가지-문구.csv"
+  ],
+  "startDate": null,
+  "result": {
+    "products": [
+      {
+        "kind": "gift",
+        "name": "답례떡",
+        "items": [
+          {
+            "key": "riceCake",
+            "status": "ok",
+            "value": "꿀설기 1개, 약밥 1개씩",
+            "evidence": [
+              "꿀설기 1개랑 약밥 1개씩 넣어서 50세트요"
+            ],
+            "previous": [],
+            "candidates": [],
+            "source": "chat"
+          },
+          {
+            "key": "packaging",
+            "status": "missing",
+            "value": null,
+            "evidence": [],
+            "previous": [],
+            "candidates": [],
+            "source": null
+          },
+          {
+            "key": "sticker",
+            "status": "ambiguous",
+            "value": null,
+            "evidence": [
+              "서준이 첫 돌♡ 감사합니다.",
+              "아니면 서준이의 첫 생일, 고맙습니다! 이것도 괜찮은데 고민되네요ㅠ"
+            ],
+            "previous": [],
+            "candidates": [
+              "서준이 첫 돌♡ 감사합니다.",
+              "서준이의 첫 생일, 고맙습니다!"
+            ],
+            "source": "chat"
+          },
+          {
+            "key": "quantity",
+            "status": "ok",
+            "value": "50세트",
+            "evidence": [
+              "50세트요"
+            ],
+            "previous": [],
+            "candidates": [],
+            "source": "chat"
+          },
+          {
+            "key": "datetime",
+            "status": "ok",
+            "value": "12월 19일 오전 11시",
+            "evidence": [
+              "12월 19일 오전 11시에 매장으로 찾으러 갈게요"
+            ],
+            "previous": [],
+            "candidates": [],
+            "source": "chat"
+          },
+          {
+            "key": "delivery",
+            "status": "ok",
+            "value": "매장 방문",
+            "evidence": [
+              "매장으로 찾으러 갈게요"
+            ],
+            "previous": [],
+            "candidates": [],
+            "source": "chat"
+          }
+        ]
+      }
+    ]
+  }
+}
