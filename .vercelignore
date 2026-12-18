@@ -1,0 +1,10 @@
+# Vercel에 올리지 않을 파일. 이 파일이 있으면 Vercel은 .gitignore를 보지 않는다
+.env
+.env.*
+.env*
+node_modules
+.next
+.vercel
+.git
+*.tsbuildinfo
+next-env.d.ts
