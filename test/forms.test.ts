@@ -40,7 +40,9 @@ test("상품마다 주문서에 있는 항목이 빠지면 모두 확인 필요�
   for (const kind of PRODUCT_KINDS) {
     const { result } = check(kind, {});
     // 주문자 성함과 연락처 2개를 더한다. 택배가 아니면 받는 분은 묻지 않는다
-    assert.equal(countNeedsCheck(result), FORM_ITEMS[kind].length + 2, kind);
+    // 답례떡은 떡 종류를 모르면 미니설기 2가지를 아직 묻지 않는다
+    const notYet = kind === "gift" ? 2 : 0;
+    assert.equal(countNeedsCheck(result), FORM_ITEMS[kind].length + 2 - notYet, kind);
     const built = buildMessages(result);
     assert.ok(built?.kind === "question");
     assert.ok(built.question.includes("성함을 알려 주시겠어요?"));
@@ -110,6 +112,15 @@ test("답례떡: 스티커와 미니설기는 필요 없을 때만 건너뛴다"
   for (const key of ["miniFlavor", "sticker", "stickerDesign", "packaging"] as const) {
     assert.equal(wrong.status(key), "missing", key);
   }
+});
+
+test("답례떡: 어떤 떡인지 모르면 미니설기 맛과 디자인은 아직 묻지 않는다", () => {
+  const unknown = check("gift", {
+    riceCake: [null, "", "missing"],
+    miniFlavor: [null, "", "missing"],
+  });
+  assert.equal(unknown.status("riceCake"), "missing");
+  assert.equal(unknown.status("miniFlavor"), "none");
 });
 
 test("택배일 때만 받는 분을 확인하고, 연락처가 없으면 알린다", () => {

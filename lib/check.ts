@@ -216,9 +216,12 @@ function checkItem(
 function linkItems(product: CheckedProduct): CheckedProduct {
   const find = (key: ItemKey) => product.items.find((item) => item.key === key);
   const cake = find("riceCake");
-  const hasMini = [product.name, cake?.value ?? "", ...(cake?.evidence ?? [])].some((text) =>
-    MINI.test(text),
-  );
+  const hasMini = [
+    product.name,
+    cake?.value ?? "",
+    ...(cake?.evidence ?? []),
+    ...(cake?.candidates ?? []),
+  ].some((text) => MINI.test(text));
   const noSticker = find("sticker")?.status === "none";
   return {
     ...product,
@@ -228,7 +231,11 @@ function linkItems(product: CheckedProduct): CheckedProduct {
         if (item.status === "none") return emptyItem(item.key);
       }
       const isMini = item.key === "miniFlavor" || item.key === "miniDesign";
-      return isMini && hasMini && item.status === "none" ? emptyItem(item.key) : item;
+      if (!isMini) return item;
+      if (hasMini) return item.status === "none" ? emptyItem(item.key) : item;
+      // 어떤 떡인지 모를 때는 떡 종류부터 묻는다. 미니설기로 정해지면 그때 맛과 디자인을 묻는다
+      const isTooEarly = cake?.status !== "ok" && item.status === "missing";
+      return isTooEarly ? { ...emptyItem(item.key), status: "none" } : item;
     }),
   };
 }
