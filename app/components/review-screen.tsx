@@ -2,12 +2,15 @@
 
 import { useRef, useState } from "react";
 import type { ChangeEvent, FormEvent } from "react";
-import { getRange, parseChat } from "@/lib/chat";
+import { appendReply, getRange, parseChat } from "@/lib/chat";
+import { buildMessages } from "@/lib/messages";
 import type { Sample } from "@/lib/samples";
-import type { ReviewResult } from "@/lib/types";
+import { ReplyForm } from "./reply-form";
 import { ResultPanel } from "./result-panel";
+import type { Review } from "./result-panel";
 
-type Review = { result: ReviewResult; range: { first: string; last: string } | null };
+/** 다시 시도하면 풀릴 수 있는 오류 */
+type Failure = { message: string; needsLogin?: true };
 
 /** 카카오톡에서 저장한 파일을 읽는다. 옛 한글 방식(EUC-KR) 파일도 깨지지 않게 한다. */
 async function readTextFile(file: File): Promise<string> {
@@ -24,6 +27,7 @@ export function ReviewScreen({ samples }: { samples: Sample[] }) {
   const [startDate, setStartDate] = useState("");
   const [review, setReview] = useState<Review | null>(null);
   const [error, setError] = useState("");
+  const [failure, setFailure] = useState<Failure | null>(null);
   const [isReviewing, setIsReviewing] = useState(false);
   const request = useRef<AbortController | null>(null);
   const resultRef = useRef<HTMLDivElement>(null);
@@ -38,6 +42,7 @@ export function ReviewScreen({ samples }: { samples: Sample[] }) {
     setStartDate(nextDate);
     setReview(null);
     setError("");
+    setFailure(null);
   }
 
   async function openFile(event: ChangeEvent<HTMLInputElement>) {
@@ -53,46 +58,62 @@ export function ReviewScreen({ samples }: { samples: Sample[] }) {
     input.value = "";
   }
 
-  async function submit(event: FormEvent) {
-    event.preventDefault();
-    if (isReviewing) return;
-    if (text.trim() === "") {
-      setError("대화를 먼저 넣어 주세요.");
-      return;
-    }
-    const controller = new AbortController();
-    request.current = controller;
-    setError("");
-    setReview(null);
-    setIsReviewing(true);
-    try {
-      const response = await fetch("/api/review", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ text, startDate }),
-        signal: controller.signal,
-      });
-      const data = (await response.json()) as Review & { error?: string };
-      if (controller.signal.aborted) return;
-      if (!response.ok) {
-        setError(data.error ?? "검수하지 못했어요. 잠시 뒤에 다시 눌러 주세요.");
-        return;
-      }
-      setReview(data);
-    } catch {
-      // 검수 중에 대화를 고쳤으면 오류가 아니다
-      if (!controller.signal.aborted) {
-        setError("검수하지 못했어요. 인터넷 연결을 확인하고 다시 눌러 주세요.");
-      }
-      return;
-    } finally {
-      if (request.current === controller) setIsReviewing(false);
-    }
+  function showResultArea() {
     // 휴대폰에서는 결과가 아래에 있으니 그곳으로 옮겨 준다
     requestAnimationFrame(() => {
       resultRef.current?.focus({ preventScroll: true });
       resultRef.current?.scrollIntoView({ block: "start" });
     });
+  }
+
+  async function runReview(chat: string) {
+    const controller = new AbortController();
+    request.current = controller;
+    setError("");
+    setFailure(null);
+    setReview(null);
+    setIsReviewing(true);
+    showResultArea();
+    try {
+      const response = await fetch("/api/review", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ text: chat, startDate }),
+        signal: controller.signal,
+      });
+      const data = (await response.json()) as Review & { error?: string };
+      if (controller.signal.aborted) return;
+      if (response.ok) setReview(data);
+      else if (response.status === 401) setFailure({ message: data.error ?? "", needsLogin: true });
+      else if (response.status >= 500) setFailure({ message: data.error ?? "검수하지 못했어요." });
+      // 대화를 고쳐야 하는 오류는 다시 시도해도 소용없으므로 입력 칸 아래에 알린다
+      else setError(data.error ?? "대화를 확인해 주세요.");
+      showResultArea();
+    } catch {
+      // 검수 중에 대화를 고쳤으면 오류가 아니다
+      if (controller.signal.aborted) return;
+      setFailure({ message: "검수하지 못했어요. 인터넷 연결을 확인해 주세요." });
+    } finally {
+      if (request.current === controller) setIsReviewing(false);
+    }
+  }
+
+  function submit(event: FormEvent) {
+    event.preventDefault();
+    if (isReviewing) return;
+    if (text.trim() === "") setError("대화를 먼저 넣어 주세요.");
+    else void runReview(text);
+  }
+
+  function addReply(reply: string) {
+    const messages = review && buildMessages(review.result);
+    const nextText = appendReply(
+      text,
+      messages?.kind === "question" ? messages.question : null,
+      reply,
+    );
+    setText(nextText);
+    void runReview(nextText);
   }
 
   return (
@@ -179,7 +200,33 @@ export function ReviewScreen({ samples }: { samples: Sample[] }) {
 
         <div ref={resultRef} tabIndex={-1} className="scroll-mt-4 outline-none">
           {review ? (
-            <ResultPanel result={review.result} range={review.range} />
+            <div className="space-y-5">
+              <ResultPanel {...review} />
+              <ReplyForm onSubmit={addReply} />
+            </div>
+          ) : failure ? (
+            <div role="alert" className="rounded-xl border border-line bg-panel p-5 sm:p-6">
+              <p className="font-bold text-warn">{failure.message}</p>
+              {failure.needsLogin && (
+                <p className="mt-1">
+                  <a
+                    href="/login"
+                    target="_blank"
+                    className="font-bold text-leaf underline underline-offset-4"
+                  >
+                    새 창에서 로그인
+                  </a>
+                  한 뒤 여기로 돌아와 다시 시도해 주세요. 넣은 대화는 그대로 있어요.
+                </p>
+              )}
+              <button
+                type="button"
+                onClick={() => runReview(text)}
+                className="mt-4 min-h-11 cursor-pointer rounded-lg bg-leaf px-5 font-bold text-white hover:bg-leaf-dark"
+              >
+                다시 시도
+              </button>
+            </div>
           ) : (
             <p
               role="status"

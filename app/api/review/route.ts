@@ -12,7 +12,7 @@ const MAX_LENGTH = 30_000;
 const fail = (status: number, error: string) => Response.json({ error }, { status });
 
 export async function POST(request: Request) {
-  if (!(await isLoggedIn())) return fail(401, "로그인이 풀렸어요. 새로고침해서 다시 로그인해 주세요.");
+  if (!(await isLoggedIn())) return fail(401, "로그인이 풀렸어요. 다시 로그인해 주세요.");
 
   const body: unknown = await request.json().catch(() => null);
   if (typeof body !== "object" || body === null) return fail(400, "대화를 먼저 넣어 주세요.");
@@ -30,7 +30,11 @@ export async function POST(request: Request) {
 
   try {
     const { result } = await askAi(messages, request.signal);
-    return Response.json({ result: checkResult(result, messages), range: getRange(messages) });
+    return Response.json({
+      result: checkResult(result, messages),
+      range: getRange(messages),
+      hasUndated: messages.some(({ at }) => at === null),
+    });
   } catch (error) {
     // 고객 대화가 기록에 남지 않게 오류 종류만 적는다
     console.error(
@@ -43,6 +47,6 @@ export async function POST(request: Request) {
             ? error.message
             : "알 수 없음",
     );
-    return fail(502, "검수하지 못했어요. 잠시 뒤에 다시 눌러 주세요.");
+    return fail(502, "검수하지 못했어요. 넣은 대화는 그대로 있어요.");
   }
 }

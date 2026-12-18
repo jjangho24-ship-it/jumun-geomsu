@@ -11,7 +11,13 @@ export type ChatMessage = {
 const CSV_START = /^(?:DATE,USER,MESSAGE\s*(?:\n|$)|\d{4}-\d{2}-\d{2} \d{2}:\d{2}(?::\d{2})?,)/;
 const DATE_TIME = /^\d{4}-\d{2}-\d{2} \d{2}:\d{2}/;
 
-/** CSV를 줄 단위로 나눈다. 따옴표 안의 줄바꿈과 쉼표는 내용으로 본다. */
+/** 시각으로 시작하는 CSV 줄이나 제목 줄인지 */
+const CSV_ROW = /^(?:DATE,USER,|\d{4}-\d{2}-\d{2} \d{2}:\d{2}(?::\d{2})?,)/;
+
+/**
+ * CSV를 줄 단위로 나눈다. 따옴표 안의 줄바꿈과 쉼표는 내용으로 본다.
+ * CSV가 아닌 줄(이어 붙인 답장)은 따옴표와 쉼표까지 그대로 둔다.
+ */
 function readCsv(text: string): string[][] {
   const rows: string[][] = [];
   let row: string[] = [];
@@ -19,6 +25,15 @@ function readCsv(text: string): string[][] {
   let quoted = false;
 
   for (let i = 0; i < text.length; i++) {
+    if (!quoted && field === "" && row.length === 0) {
+      const end = text.indexOf("\n", i);
+      const line = text.slice(i, end === -1 ? text.length : end);
+      if (!CSV_ROW.test(line)) {
+        rows.push([line]);
+        i += line.length;
+        continue;
+      }
+    }
     const char = text[i];
     if (quoted) {
       if (char !== '"') field += char;
@@ -54,13 +69,25 @@ export function parseChat(input: string): ChatMessage[] {
       continue;
     }
     // CSV 아래에 그냥 붙여넣은 답장도 버리지 않는다
-    const line = [at, user, ...rest].filter((part) => part !== "").join(",");
-    if (line.trim() === "") continue;
+    if (at.trim() === "") continue;
     const last = messages.at(-1);
-    if (last && last.at === null) last.text += `\n${line}`;
-    else messages.push({ at: null, user: null, text: line });
+    if (last && last.at === null) last.text += `\n${at}`;
+    else messages.push({ at: null, user: null, text: at });
   }
   return messages;
+}
+
+/**
+ * 고객의 답장을 대화 끝에 이어 붙인다. "1번은 상자로, 2번은 첫 번째 거요" 같은 답장을
+ * 이해할 수 있게 앱이 만든 질문도 함께 붙인다. CSV에는 질문이 이미 들어 있으므로 답장만 붙인다.
+ */
+export function appendReply(text: string, question: string | null, reply: string): string {
+  const added = reply.trim();
+  const parts =
+    question && !CSV_START.test(added)
+      ? ["[가게가 보낸 질문]", question, "[고객 답장]", added]
+      : [added];
+  return [text.trimEnd(), ...parts].join("\n");
 }
 
 /** 시작 날짜("2026-12-01") 이후만 남긴다. 시각을 모르는 글은 새로 붙인 것으로 보고 남긴다. */

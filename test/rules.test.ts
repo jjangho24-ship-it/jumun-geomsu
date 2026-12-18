@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { test } from "node:test";
-import { filterFrom, getRange, maskMessages, parseChat } from "../lib/chat.ts";
+import { appendReply, filterFrom, getRange, maskMessages, parseChat } from "../lib/chat.ts";
 import type { ChatMessage } from "../lib/chat.ts";
 import { checkResult, countNeedsCheck } from "../lib/check.ts";
 import { maskPersonalInfo } from "../lib/mask.ts";
@@ -163,4 +163,21 @@ test("근거 없는 값은 고객 문구에 넣지 않고, 주문이 없으면 �
   assert.ok(built?.kind === "question");
   assert.ok(!built.question.includes("없던 문구"));
   assert.equal(buildMessages({ products: [] }), null);
+});
+
+test("고객 답장을 이어 붙이면 질문과 함께 남고, 따옴표와 쉼표도 그대로다", () => {
+  const reply = '"서준이 첫 돌♡ 감사합니다." 로요,, 포장은 상자요';
+  const joined = appendReply(read("01-빠짐과-두가지-문구.csv"), "1. 포장은요?", reply);
+  const messages = parseChat(joined);
+  assert.equal(messages.length, 11);
+  assert.deepEqual(messages.at(-1), {
+    at: null,
+    user: null,
+    text: `[가게가 보낸 질문]\n1. 포장은요?\n[고객 답장]\n${reply}`,
+  });
+
+  // 카카오톡 파일에서 복사한 답장은 시각과 이름을 살린다
+  const csv = parseChat(appendReply(joined, "2. 스티커는요?", read("01-답장.csv")));
+  assert.equal(csv.length, 13);
+  assert.equal(csv.at(-1)?.at, "2026-12-07 14:03:10");
 });

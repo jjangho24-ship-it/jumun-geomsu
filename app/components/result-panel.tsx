@@ -4,6 +4,13 @@ import { ITEM_LABELS } from "@/lib/types";
 import type { OrderItem, OtherDetail, ReviewResult } from "@/lib/types";
 import { CopyMessage } from "./copy-message";
 
+export type Review = {
+  result: ReviewResult;
+  range: { first: string; last: string } | null;
+  /** 시각을 모르는 글(이어 붙인 답장 등)도 함께 봤는지 */
+  hasUndated: boolean;
+};
+
 /** "2026-12-07 10:12:05" → "12월 7일 10:12" */
 function readableTime(at: string): string {
   const [, month, day, time] = at.match(/^\d{4}-(\d{2})-(\d{2}) (\d{2}:\d{2})/) ?? [];
@@ -100,13 +107,7 @@ function DetailRow({ detail }: { detail: OtherDetail }) {
   );
 }
 
-export function ResultPanel({
-  result,
-  range,
-}: {
-  result: ReviewResult;
-  range: { first: string; last: string } | null;
-}) {
+export function ResultPanel({ result, range, hasUndated }: Review) {
   const count = countNeedsCheck(result);
   const messages = buildMessages(result);
 
@@ -125,7 +126,8 @@ export function ResultPanel({
         </h2>
         {range && (
           <p className="mt-1 text-base">
-            {readableTime(range.first)} ~ {readableTime(range.last)} 대화를 봤어요
+            {readableTime(range.first)} ~ {readableTime(range.last)} 대화
+            {hasUndated ? "와 이어 붙인 답장을" : "를"} 봤어요
           </p>
         )}
       </section>
