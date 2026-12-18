@@ -1,36 +1,64 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# 주문검수
 
-## Getting Started
+떡집 직원이 카카오톡 상담 대화를 넣으면, AI가 주문 내용을 정리하고 **빠지거나 애매한 항목을 알려 주는 웹앱**입니다. 종이 주문장에 옮겨 적기 전에 실수를 찾아내려고 만들었습니다.
 
-First, run the development server:
+## 왜 만들었나요
 
-```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+주문 정보가 여러 메시지에 흩어지고 중간에 바뀌기도 해서, 스티커 문구나 옵션을 놓치는 일이 있었습니다. 주문장을 다시 확인하는 단계가 없어 작은 실수가 그대로 생산으로 이어졌습니다.
+
+## 할 수 있는 일
+
+- **대화 넣기:** 붙여넣기, 파일 올리기, 고객이 보낸 사진 함께 올리기
+- **주문 정리와 검수:** 답례떡, 선물세트, 케이크, 이바지떡, 상차림, 말주문의 주문서 항목을 확인하고, 빠지거나 애매하면 "확인 필요"로 표시
+- **근거 보기:** 정리한 항목마다 근거가 된 대화를 보여 줌
+- **금액 계산:** 상품별 금액과 합계, 직원이 고른 거리에 따른 배달료
+- **고객 문구 만들기:** 질문, 주문 내역 확인, 완료 안내 문구를 복사해서 보낼 수 있음
+- **답장 이어 붙이기:** 고객의 답장만 넣어 다시 검수
+
+## 어떻게 동작하나요
+
+```text
+대화 넣기 → 전화번호·주소·계좌번호 가리기 → AI가 항목별로 정리
+→ 프로그램이 규칙으로 다시 확인 → 금액 계산과 문구 만들기 → 직원이 최종 확인
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+AI의 답을 그대로 믿지 않습니다. 근거가 실제 대화에 있는지, 문구와 수량이 대화와 같은지 프로그램이 다시 확인하고, 하나라도 어긋나면 "확인 필요"로 바꿉니다. 금액과 고객 문구는 AI가 아니라 프로그램이 만듭니다.
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+## 개인정보와 보안
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+- 대화, 사진, 검수 결과를 앱에 저장하지 않습니다.
+- 매장 공용 아이디와 비밀번호로 로그인해야 쓸 수 있습니다.
+- AI 호출과 로그인 확인은 서버에서만 합니다.
+- 저장소에 있는 대화는 모두 지어낸 것입니다.
 
-## Learn More
+## 사용한 기술
 
-To learn more about Next.js, take a look at the following resources:
+Next.js, React, TypeScript, Tailwind CSS, OpenAI API, Vercel
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+## 내 컴퓨터에서 실행하기
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+1. `npm install`
+2. `.env` 파일을 만들고 아래 값을 넣습니다. 이 파일은 저장소에 올리지 않습니다.
 
-## Deploy on Vercel
+   ```text
+   OPENAI_API_KEY=
+   APP_LOGIN_ID=
+   APP_LOGIN_PASSWORD=
+   SESSION_SECRET=   (32자 이상)
+   ```
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+3. `npm run dev`를 실행하고 http://localhost:3000 을 엽니다.
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+| 명령어 | 하는 일 |
+|---|---|
+| `npm run lint` | 코드 검사 |
+| `npm run build` | 배포용 빌드 |
+| `npm test` | 자동 테스트 |
+| `npm run eval` | 지어낸 대화 20건으로 AI 점수 재기 (요금이 나감) |
+| `npm run eval:forms` | 상품별 주문서로 AI 시험하기 (요금이 나감) |
+
+## 문서
+
+- [PRD.md](PRD.md): 서비스 기획서
+- [PLAN.md](PLAN.md): 설계와 구현 계획
+- [점수표](test/eval/점수표.md): AI 검수 점수
