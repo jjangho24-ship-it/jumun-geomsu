@@ -2,6 +2,8 @@ import Image from "next/image";
 import { countNeedsCheck, hasUncheckedProduct, isHidden, needsCheck } from "@/lib/check";
 import { MASKED_PHONE } from "@/lib/mask";
 import { buildMessages } from "@/lib/messages";
+import { findPrice, isPricedAsOne, won } from "@/lib/prices";
+import type { Price } from "@/lib/prices";
 import { ITEM_LABELS } from "@/lib/types";
 import type { OrderItem, OtherDetail, ReviewResult } from "@/lib/types";
 import { CopyMessage } from "./copy-message";
@@ -158,6 +160,32 @@ function DetailRow({ detail, photoUrls }: { detail: OtherDetail; photoUrls: stri
   );
 }
 
+/** 가격표로 계산한 금액. 직원만 보고, 고객 문구에는 넣지 않는다 */
+function PriceRow({ price, asOne }: { price: Price | null; asOne: boolean }) {
+  return (
+    <div className="px-4 py-3 sm:px-5">
+      <dt className="text-base text-soft">금액</dt>
+      <dd className="mt-0.5">
+        {price === null ? (
+          <p>가격표에서 정하지 못했어요. 직접 확인해 주세요.</p>
+        ) : (
+          <>
+            <p className="text-lg font-bold">
+              {price.total === null ? "수량이 정해지면 계산해요" : won(price.total)}
+            </p>
+            <p className="text-base text-soft">
+              {price.name} 1{price.unit} {won(price.unitPrice)}
+              {asOne
+                ? " (1개로 계산했어요)"
+                : price.count !== null && ` × ${price.count}${price.unit}`}
+            </p>
+          </>
+        )}
+      </dd>
+    </div>
+  );
+}
+
 export function ResultPanel({
   result,
   range,
@@ -168,6 +196,9 @@ export function ResultPanel({
   const messages = buildMessages(result);
   // 검수하지 않은 상품이 있으면 "빠진 내용이 없어요"라고 하지 않는다
   const hasUnchecked = hasUncheckedProduct(result);
+  const prices = result.products.map(findPrice);
+  const sum = prices.reduce((all, price) => all + (price?.total ?? 0), 0);
+  const isSumComplete = prices.every((price) => price !== null && price.total !== null);
 
   return (
     <div className="space-y-5">
@@ -212,9 +243,21 @@ export function ResultPanel({
             ) : (
               <ItemRows items={product.items} photoUrls={photoUrls} />
             )}
+            <PriceRow price={prices[index]} asOne={isPricedAsOne(product.kind)} />
           </dl>
         </section>
       ))}
+
+      {result.products.length > 0 && (
+        <section className="rounded-xl border border-line bg-panel p-4 sm:p-5">
+          <h3 className="text-lg font-bold">
+            {isSumComplete ? `합계 ${won(sum)}` : "합계는 아직 계산하지 못했어요"}
+          </h3>
+          <p className="mt-1 text-base text-soft">
+            홈페이지 가격표 기준이에요. 배달료와 택배비, 추가 요금은 빠져 있어요.
+          </p>
+        </section>
+      )}
 
       {result.customer && result.customer.length > 0 && (
         <section className="overflow-hidden rounded-xl border border-line bg-panel">
