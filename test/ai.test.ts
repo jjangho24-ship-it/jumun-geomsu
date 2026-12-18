@@ -2,19 +2,25 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { readAnswer } from "../lib/ai.ts";
+import { PRODUCT_KINDS } from "../lib/types.ts";
 
 type Answer = Parameters<typeof readAnswer>[0];
 
 const answer = (change: Partial<Answer>): Answer => ({
   status: "completed",
   output: [],
-  output_text: '{"gifts":[],"others":[{"name":"떡케이크","details":[]}]}',
+  output_text: JSON.stringify({
+    ...Object.fromEntries(PRODUCT_KINDS.map((kind) => [kind, []])),
+    customer: {},
+    others: [{ name: "피자설기", details: [] }],
+  }),
   ...change,
 });
 
 test("정해진 모양의 답은 읽고, 거절하거나 끊기거나 깨진 답은 오류로 본다", () => {
   assert.deepEqual(readAnswer(answer({})), {
-    products: [{ kind: "other", name: "떡케이크", details: [] }],
+    customer: [],
+    products: [{ kind: "other", name: "피자설기", details: [] }],
   });
   assert.throws(() => readAnswer(answer({ status: "incomplete" })));
   assert.throws(() => readAnswer(answer({ output_text: '{"gifts":[' })));

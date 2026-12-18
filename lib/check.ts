@@ -1,8 +1,9 @@
 // AI가 정리한 결과를 정해진 규칙으로 다시 확인한다.
 // 하나라도 어긋나면 값을 믿지 않고 "확인 필요"로 바꾼다.
 import type { ChatMessage } from "./chat.ts";
-import { ITEM_KEYS } from "./types.ts";
-import type { ItemKey, OrderItem, OtherDetail, ReviewResult } from "./types.ts";
+import { MASKED_PHONE } from "./mask.ts";
+import { CUSTOMER_KEYS, FORM_ITEMS, OPTIONAL_KEYS } from "./types.ts";
+import type { CheckedProduct, ItemKey, OrderItem, OtherDetail, ReviewResult } from "./types.ts";
 
 const VAGUE = /저번|지난\s*번|예전처럼|전이랑|알아서|아무거나|적당히|대충|비슷하게/;
 const DATE = /\d{1,2}\s*월\s*\d{1,2}\s*일|\d{1,2}\s*[/.]\s*\d{1,2}|\d{4}-\d{1,2}-\d{1,2}|\d{1,2}\s*일/;
@@ -10,6 +11,22 @@ const TIME = /\d{1,2}\s*시|\d{1,2}:\d{2}|정오|[가-힣]+\s*시(?:\s|$|반|까
 // 문구 끝에 붙어 있으면 문구의 일부로 보는 기호
 const MARK_AFTER = /^(?:\p{S}|[.!?~]| +\p{So})/u;
 const MARK_BEFORE = /\p{S}$/u;
+
+/** 떡이나 스티커에 그대로 들어가는 글. 한 글자도 달라지면 안 된다 */
+const EXACT_KEYS: ItemKey[] = ["sticker", "lettering", "band1", "band2", "seolgiText"];
+/** 주문서 양식의 보기에서 번호로도 고를 수 있는 문구 */
+const CHOICES: Partial<Record<ItemKey, string[]>> = {
+  lettering: ["생신", "생일", "백일", "첫돌", "고희", "환갑", "칠순", "팔순", "구순"],
+  seolgiText: ["百", "첫돌", "❤", "환갑", "칠순", "팔순"],
+};
+const NO_TEXT = "없음";
+const MAX_BAND = 5;
+const MINI = /미니\s*설기|손잡이\s*\(?\s*설기/;
+/** 고객이 양식을 복사할 때 딸려 온 "(하트초/숫자초)" 같은 보기. 고객의 답이 아니다 */
+const FORM_CHOICES = /^\([^()]*\/[^()]*\)$/;
+
+const countLetters = (text: string) =>
+  [...new Intl.Segmenter("ko", { granularity: "grapheme" }).segment(text.replace(/\s/g, ""))].length;
 
 const squeeze = (text: string) => text.replace(/\s+/g, " ").trim();
 
@@ -64,21 +81,43 @@ function isSameDatetime(value: string, evidence: string): boolean {
   return numbersIn(wanted).every((number) => number === 0 || given.has(number));
 }
 
+/** 떡이나 스티커에 들어갈 글이 대화와 똑같은지 확인한다 */
+function findTextProblem({ key, evidence }: OrderItem, value: string, texts: string[]) {
+  if (key !== "sticker" && value === NO_TEXT) {
+    return evidence.some((quote) => /없|안|빼|필요/.test(quote)) ? null : "문구가 정확하지 않아요";
+  }
+  if (CHOICES[key]?.includes(value)) return null;
+  // AI가 근거를 옮기면서 하트를 빠뜨릴 수 있으니, 근거가 아니라 마지막으로 나온 대화 원문과 비교한다
+  const original = texts.findLast((text) => text.includes(value));
+  if (original === undefined) return "문구가 대화와 똑같지 않아요";
+  if (isCutOff(value, original)) return "문구의 기호가 빠졌을 수 있어요";
+  return null;
+}
+
 /** 확정된 값에서 문제를 찾아 까닭을 돌려준다. 문제가 없으면 null */
 function findProblem(item: OrderItem, value: string, texts: string[]): string | null {
   // 사진에서 읽은 내용은 대화와 비교할 수 없어 직원이 사진과 비교한다
   if (item.source !== "photo") {
     const squeezed = texts.map(squeeze);
     const inChat = (quote: string) =>
-      squeeze(quote) !== "" && squeezed.some((text) => text.includes(squeeze(quote)));
+      squeeze(quote) !== "" &&
+      !FORM_CHOICES.test(squeeze(quote)) &&
+      squeezed.some((text) => text.includes(squeeze(quote)));
     if (item.evidence.length === 0 || !item.evidence.every(inChat)) {
       return "근거가 되는 대화를 찾지 못했어요";
     }
-    if (item.key === "sticker") {
-      // AI가 근거를 옮기면서 하트를 빠뜨릴 수 있으니, 근거가 아니라 마지막으로 나온 대화 원문과 비교한다
-      const original = texts.findLast((text) => text.includes(value));
-      if (original === undefined) return "스티커 문구가 대화와 똑같지 않아요";
-      if (isCutOff(value, original)) return "스티커 문구의 기호가 빠졌을 수 있어요";
+    if (EXACT_KEYS.includes(item.key)) {
+      const problem = findTextProblem(item, value, texts);
+      if (problem) return problem;
+    }
+    if (item.key === "customerName" && !texts.some((text) => text.includes(value))) {
+      return "성함이 대화와 똑같지 않아요";
+    }
+    if (
+      (item.key === "customerPhone" || item.key === "parcel") &&
+      !item.evidence.some((quote) => quote.includes(MASKED_PHONE))
+    ) {
+      return "연락처를 찾지 못했어요";
     }
     if (item.key === "quantity") {
       const evidence = item.evidence.join(" ").replaceAll(",", "");
@@ -92,8 +131,11 @@ function findProblem(item: OrderItem, value: string, texts: string[]): string | 
       return "날짜나 시간이 대화와 달라요";
     }
   }
+  if ((item.key === "band1" || item.key === "band2") && countLetters(value) > MAX_BAND) {
+    return `띠 문구는 ${MAX_BAND}자까지만 돼요`;
+  }
   // 문구에는 어떤 말이든 들어갈 수 있으니 애매한 말 검사는 하지 않는다
-  if (item.key !== "sticker" && VAGUE.test(value)) return "구체적인 내용이 아니에요";
+  if (!EXACT_KEYS.includes(item.key) && VAGUE.test(value)) return "구체적인 내용이 아니에요";
   if (item.key === "datetime" && !(DATE.test(value) && TIME.test(value))) {
     return "날짜나 시간이 정확하지 않아요";
   }
@@ -130,6 +172,13 @@ function checkItem(
     };
   }
 
+  if (item.status === "none") {
+    const evidence = realOnly(item.evidence);
+    // 스티커는 고객이 필요 없다고 말했을 때만 뺀다
+    const isAllowed = OPTIONAL_KEYS.includes(key) && (key !== "sticker" || evidence.length > 0);
+    return isAllowed ? { ...emptyItem(key), status: "none", evidence } : emptyItem(key);
+  }
+
   const cleaned: OrderItem = {
     ...item,
     source: item.source === "photo" && !isPhoto ? "chat" : item.source,
@@ -163,6 +212,27 @@ function checkItem(
   };
 }
 
+/** 서로 이어진 항목을 맞춘다. 필요한 항목을 AI가 "필요 없음"으로 넘기지 못하게 한다 */
+function linkItems(product: CheckedProduct): CheckedProduct {
+  const find = (key: ItemKey) => product.items.find((item) => item.key === key);
+  const cake = find("riceCake");
+  const hasMini = [product.name, cake?.value ?? "", ...(cake?.evidence ?? [])].some((text) =>
+    MINI.test(text),
+  );
+  const noSticker = find("sticker")?.status === "none";
+  return {
+    ...product,
+    items: product.items.map((item) => {
+      if (item.key === "stickerDesign") {
+        if (noSticker) return { ...emptyItem(item.key), status: "none" };
+        if (item.status === "none") return emptyItem(item.key);
+      }
+      const isMini = item.key === "miniFlavor" || item.key === "miniDesign";
+      return isMini && hasMini && item.status === "none" ? emptyItem(item.key) : item;
+    }),
+  };
+}
+
 function checkDetail(detail: OtherDetail, texts: string[], photoCount: number): OtherDetail {
   if (isRealPhoto(detail.photo, photoCount)) return detail;
   const squeezed = texts.map(squeeze);
@@ -179,40 +249,62 @@ export function checkResult(
   photoCount = 0,
 ): ReviewResult {
   const texts = messages.filter((message) => !isAutoMenu(message)).map(({ text }) => text);
-  return {
-    products: result.products.map((product) =>
-      product.kind === "gift"
-        ? {
-            ...product,
-            items: ITEM_KEYS.map((key) =>
-              checkItem(
-                key,
-                product.items.filter((item) => item.key === key),
-                texts,
-                photoCount,
-              ),
-            ),
-          }
-        : {
-            ...product,
-            details: product.details.map((detail) => checkDetail(detail, texts, photoCount)),
-          },
-    ),
-  };
+  const menus = messages.filter(isAutoMenu).map(({ text }) => squeeze(text));
+  /** "2번이요"처럼 골랐을 때 함께 온 안내문 보기는 빼고, 고객의 말만 근거로 남긴다 */
+  function dropMenuQuotes(item: OrderItem): OrderItem {
+    const said = item.evidence.filter((quote) => !menus.some((menu) => menu.includes(squeeze(quote))));
+    return CHOICES[item.key] && said.length > 0 ? { ...item, evidence: said } : item;
+  }
+  const checkAll = (keys: readonly ItemKey[], items: OrderItem[]) =>
+    keys.map((key) =>
+      checkItem(
+        key,
+        items.filter((item) => item.key === key).map(dropMenuQuotes),
+        texts,
+        photoCount,
+      ),
+    );
+  const products = result.products.map((product) =>
+    product.kind === "other"
+      ? {
+          ...product,
+          details: product.details.map((detail) => checkDetail(detail, texts, photoCount)),
+        }
+      : linkItems({ ...product, items: checkAll(FORM_ITEMS[product.kind], product.items) }),
+  );
+  if (!result.customer) return { products };
+
+  // 택배일 때만 받는 분 정보가 필요하다
+  const isParcel = products.some(
+    (product) =>
+      product.kind !== "other" &&
+      product.items.some(({ key, value }) => key === "delivery" && value?.includes("택배")),
+  );
+  const customer = checkAll(CUSTOMER_KEYS, result.customer).map((item): OrderItem => {
+    if (item.key !== "parcel") return item;
+    if (!isParcel) return { ...emptyItem("parcel"), status: "none" };
+    return item.status === "none" ? emptyItem("parcel") : item;
+  });
+  return { customer: products.length > 0 ? customer : [], products };
 }
 
-/** 답례떡이 아닌 상품은 필수 항목을 검수하지 않으므로 직원이 직접 확인해야 한다 */
+/** 주문서 양식이 없는 상품은 필수 항목을 검수하지 않으므로 직원이 직접 확인해야 한다 */
 export const hasUncheckedProduct = (result: ReviewResult) =>
   result.products.some(({ kind }) => kind === "other");
 
+export const needsCheck = ({ status }: OrderItem) => status === "missing" || status === "ambiguous";
+
+/** 필요 없어서 보여 주지 않는 항목. 스티커가 필요 없다는 말은 직원이 볼 수 있게 남긴다 */
+export const isHidden = ({ key, status }: OrderItem) => status === "none" && key !== "sticker";
+
 /** "확인 필요" 개수 */
-export function countNeedsCheck(result: ReviewResult): number {
-  return result.products.reduce(
+export function countNeedsCheck({ customer = [], products }: ReviewResult): number {
+  return products.reduce(
     (sum, product) =>
       sum +
-      (product.kind === "gift"
-        ? product.items.filter(({ status }) => status !== "ok").length
-        : product.details.filter(({ needsCheck }) => needsCheck).length),
-    0,
+      (product.kind === "other"
+        ? product.details.filter((detail) => detail.needsCheck).length
+        : product.items.filter(needsCheck).length),
+    customer.filter(needsCheck).length,
   );
 }

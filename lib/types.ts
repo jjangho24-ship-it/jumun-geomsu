@@ -1,27 +1,73 @@
 // 검수 결과의 모양을 정한다. AI 결과, 프로그램 확인, 화면이 모두 이 모양을 함께 쓴다.
 
-/** 답례떡 주문에서 반드시 확인할 6가지 항목 */
-export type ItemKey =
-  | "riceCake" // 떡 종류와 개수
-  | "packaging" // 포장
-  | "sticker" // 스티커에 들어갈 이름·문구
-  | "quantity" // 총수량
-  | "datetime" // 날짜와 시간
-  | "delivery"; // 수령 방법
-
-export const ITEM_LABELS: Record<ItemKey, string> = {
+/** 주문에서 확인하는 항목의 이름 */
+export const ITEM_LABELS = {
   riceCake: "떡 종류와 개수",
+  miniFlavor: "미니설기 맛",
+  miniDesign: "미니설기 디자인",
   packaging: "포장",
   sticker: "스티커 문구",
+  stickerDesign: "스티커 디자인",
+  product: "제품",
   quantity: "총수량",
+  lettering: "레터링 문구",
+  candle: "초",
+  wrapColor: "보자기 색상",
+  seolgiType: "설기 종류",
+  band1: "나무합 띠 문구 1",
+  band2: "나무합 띠 문구 2",
+  seolgiText: "설기 문구",
   datetime: "날짜와 시간",
   delivery: "수령 방법",
-};
+  customerName: "주문자 성함",
+  customerPhone: "주문자 연락처",
+  parcel: "택배 받는 분",
+} as const;
 
-export const ITEM_KEYS = Object.keys(ITEM_LABELS) as ItemKey[];
+export type ItemKey = keyof typeof ITEM_LABELS;
 
-/** 확인됨 / 대화에 없음 / 답이 여러 개이거나 구체적이지 않음 */
-export type ItemStatus = "ok" | "missing" | "ambiguous";
+/**
+ * 상품마다 반드시 확인할 항목. 카카오톡 채널의 주문서 양식을 따른다(docs/상품정보.md).
+ * 양식에 없는 수령 방법은 모든 상품에, 포장은 PRD에 따라 답례떡에 넣었다.
+ */
+export const FORM_ITEMS = {
+  gift: [
+    "riceCake",
+    "miniFlavor",
+    "miniDesign",
+    "packaging",
+    "sticker",
+    "stickerDesign",
+    "quantity",
+    "datetime",
+    "delivery",
+  ],
+  giftSet: ["product", "quantity", "datetime", "delivery"],
+  stickyCake: ["product", "candle", "datetime", "delivery"],
+  seolgiCake: ["product", "lettering", "candle", "datetime", "delivery"],
+  wedding: ["product", "wrapColor", "datetime", "delivery"],
+  tableSet: ["seolgiType", "band1", "band2", "seolgiText", "datetime", "delivery"],
+  // 말주문은 주문서 양식을 받지 못해 기본 항목만 확인한다
+  bulk: ["product", "quantity", "datetime", "delivery"],
+} as const satisfies Record<string, readonly ItemKey[]>;
+
+export type ProductKind = keyof typeof FORM_ITEMS;
+export const PRODUCT_KINDS = Object.keys(FORM_ITEMS) as ProductKind[];
+
+/** 상품과 상관없이 주문 전체에서 한 번 확인할 항목 */
+export const CUSTOMER_KEYS = ["customerName", "customerPhone", "parcel"] as const;
+
+/** 주문에 따라 필요 없을 수 있는 항목 */
+export const OPTIONAL_KEYS: readonly ItemKey[] = [
+  "miniFlavor",
+  "miniDesign",
+  "sticker",
+  "stickerDesign",
+  "parcel",
+];
+
+/** 확인됨 / 대화에 없음 / 답이 여러 개이거나 구체적이지 않음 / 이 주문에는 필요 없음 */
+export type ItemStatus = "ok" | "missing" | "ambiguous" | "none";
 
 export type OrderItem = {
   key: ItemKey;
@@ -41,9 +87,9 @@ export type OrderItem = {
   reason?: string;
 };
 
-/** 답례떡: 6가지 항목을 검수한다 */
-export type GiftProduct = {
-  kind: "gift";
+/** 주문서 양식이 있는 상품: 정해진 항목을 검수한다 */
+export type CheckedProduct = {
+  kind: ProductKind;
   name: string;
   items: OrderItem[];
 };
@@ -58,7 +104,7 @@ export type OtherDetail = {
   needsCheck?: true;
 };
 
-/** 답례떡이 아닌 상품: 내용만 정리하고 필수 항목은 검수하지 않는다 */
+/** 주문서 양식이 없는 상품: 내용만 정리하고 필수 항목은 검수하지 않는다 */
 export type OtherProduct = {
   kind: "other";
   name: string;
@@ -67,5 +113,7 @@ export type OtherProduct = {
 
 /** 대화 하나에 여러 상품이 들어 있을 수 있다 */
 export type ReviewResult = {
-  products: (GiftProduct | OtherProduct)[];
+  /** 주문자 정보. 상품이 없으면 비어 있다 */
+  customer?: OrderItem[];
+  products: (CheckedProduct | OtherProduct)[];
 };

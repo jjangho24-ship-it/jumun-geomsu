@@ -4,6 +4,39 @@
   ],
   "startDate": null,
   "result": {
+    "customer": [
+      {
+        "key": "customerName",
+        "status": "ok",
+        "value": "박나무",
+        "evidence": [
+          "박나무 [전화번호 가림]"
+        ],
+        "previous": [],
+        "candidates": [],
+        "source": "chat"
+      },
+      {
+        "key": "customerPhone",
+        "status": "ok",
+        "value": "[전화번호 가림]",
+        "evidence": [
+          "박나무 [전화번호 가림]"
+        ],
+        "previous": [],
+        "candidates": [],
+        "source": "chat"
+      },
+      {
+        "key": "parcel",
+        "status": "none",
+        "value": null,
+        "evidence": [],
+        "previous": [],
+        "candidates": [],
+        "source": null
+      }
+    ],
     "products": [
       {
         "kind": "gift",
@@ -19,6 +52,24 @@
             "previous": [],
             "candidates": [],
             "source": "chat"
+          },
+          {
+            "key": "miniFlavor",
+            "status": "none",
+            "value": null,
+            "evidence": [],
+            "previous": [],
+            "candidates": [],
+            "source": null
+          },
+          {
+            "key": "miniDesign",
+            "status": "none",
+            "value": null,
+            "evidence": [],
+            "previous": [],
+            "candidates": [],
+            "source": null
           },
           {
             "key": "packaging",
@@ -41,6 +92,17 @@
             "previous": [
               "6학년 졸업을 축하합니다"
             ],
+            "candidates": [],
+            "source": "chat"
+          },
+          {
+            "key": "stickerDesign",
+            "status": "ok",
+            "value": "생일 2번",
+            "evidence": [
+              "스티커 디자인은 생일 2번으로 할게요"
+            ],
+            "previous": [],
             "candidates": [],
             "source": "chat"
           },

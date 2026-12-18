@@ -90,7 +90,8 @@ test("정답을 넣으면 잘못된 경고 없이 그대로 통과한다", () =>
     ["01-정답.json", 2],
     ["01-답장-정답.json", 0],
     ["02-정답.json", 0],
-    ["03-정답.json", 4],
+    ["03-정답.json", 10],
+    ["04-정답.json", 2],
   ] as const) {
     const { messages, result } = load(name);
     const checked = checkResult(result, messages);

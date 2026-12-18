@@ -1,0 +1,111 @@
+{
+  "chats": [
+    "04-상차림-주문서.csv"
+  ],
+  "startDate": null,
+  "result": {
+    "customer": [
+      {
+        "key": "customerName",
+        "status": "ok",
+        "value": "최구름",
+        "evidence": [
+          "1. 주문자 성함 : 최구름"
+        ],
+        "previous": [],
+        "candidates": [],
+        "source": "chat"
+      },
+      {
+        "key": "customerPhone",
+        "status": "ok",
+        "value": "[전화번호 가림]",
+        "evidence": [
+          "2. 주문자 연락처 : [전화번호 가림]"
+        ],
+        "previous": [],
+        "candidates": [],
+        "source": "chat"
+      },
+      {
+        "key": "parcel",
+        "status": "none",
+        "value": null,
+        "evidence": [],
+        "previous": [],
+        "candidates": [],
+        "source": null
+      }
+    ],
+    "products": [
+      {
+        "kind": "tableSet",
+        "name": "상차림",
+        "items": [
+          {
+            "key": "seolgiType",
+            "status": "ok",
+            "value": "꿀설기",
+            "evidence": [
+              "4. 설기 종류 : 꿀설기"
+            ],
+            "previous": [],
+            "candidates": [],
+            "source": "chat"
+          },
+          {
+            "key": "band1",
+            "status": "ok",
+            "value": "하율이 첫돌",
+            "evidence": [
+              "5. 나무합 띠 문구 1 : 하율이 첫돌"
+            ],
+            "previous": [],
+            "candidates": [],
+            "source": "chat"
+          },
+          {
+            "key": "band2",
+            "status": "missing",
+            "value": null,
+            "evidence": [],
+            "previous": [],
+            "candidates": [],
+            "source": null
+          },
+          {
+            "key": "seolgiText",
+            "status": "ok",
+            "value": "첫돌",
+            "evidence": [
+              "7. 설기 문구 : 2번이요"
+            ],
+            "previous": [],
+            "candidates": [],
+            "source": "chat"
+          },
+          {
+            "key": "datetime",
+            "status": "ok",
+            "value": "12월 27일 오전 10시",
+            "evidence": [
+              "3. 필요하신 날짜 및 시간 : 12월 27일 오전 10시"
+            ],
+            "previous": [],
+            "candidates": [],
+            "source": "chat"
+          },
+          {
+            "key": "delivery",
+            "status": "missing",
+            "value": null,
+            "evidence": [],
+            "previous": [],
+            "candidates": [],
+            "source": null
+          }
+        ]
+      }
+    ]
+  }
+}

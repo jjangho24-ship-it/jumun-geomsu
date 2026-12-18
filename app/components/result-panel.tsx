@@ -1,5 +1,6 @@
 import Image from "next/image";
-import { countNeedsCheck, hasUncheckedProduct } from "@/lib/check";
+import { countNeedsCheck, hasUncheckedProduct, isHidden, needsCheck } from "@/lib/check";
+import { MASKED_PHONE } from "@/lib/mask";
 import { buildMessages } from "@/lib/messages";
 import { ITEM_LABELS } from "@/lib/types";
 import type { OrderItem, OtherDetail, ReviewResult } from "@/lib/types";
@@ -84,16 +85,16 @@ function Row({
 }
 
 function ItemRow({ item, photoUrls }: { item: OrderItem; photoUrls: string[] }) {
-  const needsCheck = item.status !== "ok";
+  const isUnclear = needsCheck(item);
   return (
     <Row
       label={ITEM_LABELS[item.key]}
-      needsCheck={needsCheck}
+      needsCheck={isUnclear}
       evidence={item.evidence}
       photo={item.photo}
       photoUrls={photoUrls}
     >
-      {needsCheck ? (
+      {isUnclear ? (
         <>
           <p className="font-bold text-warn">
             {item.status === "missing"
@@ -116,7 +117,13 @@ function ItemRow({ item, photoUrls }: { item: OrderItem; photoUrls: string[] }) 
           )}
         </>
       ) : (
-        <p className="text-lg font-bold whitespace-pre-wrap">{item.value}</p>
+        <p className="text-lg font-bold whitespace-pre-wrap">
+          {item.status === "none"
+            ? "필요 없다고 하셨어요"
+            : item.value === MASKED_PHONE
+              ? "대화에 있어요"
+              : item.value}
+        </p>
       )}
       {item.previous.length > 0 && (
         <p className="text-base text-soft">
@@ -125,6 +132,12 @@ function ItemRow({ item, photoUrls }: { item: OrderItem; photoUrls: string[] }) 
       )}
     </Row>
   );
+}
+
+function ItemRows({ items, photoUrls }: { items: OrderItem[]; photoUrls: string[] }) {
+  return items
+    .filter((item) => !isHidden(item))
+    .map((item) => <ItemRow key={item.key} item={item} photoUrls={photoUrls} />);
 }
 
 function DetailRow({ detail, photoUrls }: { detail: OtherDetail; photoUrls: string[] }) {
@@ -192,20 +205,25 @@ export function ResultPanel({
             </p>
           )}
           <dl className="divide-y divide-line border-t border-line">
-            {product.kind === "gift"
-              ? product.items.map((item) => (
-                  <ItemRow key={item.key} item={item} photoUrls={photoUrls} />
-                ))
-              : product.details.map((detail, at) => (
-                  <DetailRow
-                    key={`${detail.label}-${at}`}
-                    detail={detail}
-                    photoUrls={photoUrls}
-                  />
-                ))}
+            {product.kind === "other" ? (
+              product.details.map((detail, at) => (
+                <DetailRow key={`${detail.label}-${at}`} detail={detail} photoUrls={photoUrls} />
+              ))
+            ) : (
+              <ItemRows items={product.items} photoUrls={photoUrls} />
+            )}
           </dl>
         </section>
       ))}
+
+      {result.customer && result.customer.length > 0 && (
+        <section className="overflow-hidden rounded-xl border border-line bg-panel">
+          <h3 className="px-4 pt-4 pb-2 text-lg font-bold sm:px-5">주문하는 분</h3>
+          <dl className="divide-y divide-line border-t border-line">
+            <ItemRows items={result.customer} photoUrls={photoUrls} />
+          </dl>
+        </section>
+      )}
 
       {messages?.kind === "question" && (
         <CopyMessage title="고객에게 보낼 질문" text={messages.question} />

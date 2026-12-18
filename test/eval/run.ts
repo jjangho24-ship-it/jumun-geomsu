@@ -5,14 +5,18 @@ import { join } from "node:path";
 import { askAi } from "../../lib/ai.ts";
 import { maskMessages } from "../../lib/chat.ts";
 import { checkResult } from "../../lib/check.ts";
-import { ITEM_KEYS, ITEM_LABELS } from "../../lib/types.ts";
-import type { GiftProduct } from "../../lib/types.ts";
+import { needsCheck } from "../../lib/check.ts";
+import { ITEM_LABELS } from "../../lib/types.ts";
+import type { CheckedProduct, ItemKey } from "../../lib/types.ts";
 import { cases } from "./cases.ts";
 import type { EvalCase, ExpectedProduct } from "./cases.ts";
 
 // gpt-6.2-sol의 100만 토큰당 요금(달러)
 const PRICE = { input: 2, output: 10 };
 const AT_ONCE = 5;
+
+/** PRD의 답례떡 필수 6항목. 정답(items)의 글자 순서와 같다 */
+const SCORED: ItemKey[] = ["riceCake", "packaging", "sticker", "quantity", "datetime", "delivery"];
 
 type Score = {
   flaws: number;
@@ -32,16 +36,23 @@ function toMessages(chat: string) {
 }
 
 /** 정답의 상품과 AI가 정리한 상품을 짝짓는다. 개수가 같으면 순서대로, 다르면 이름으로 찾는다 */
-function findProduct(gifts: GiftProduct[], expected: EvalCase["products"], index: number) {
+function findProduct(gifts: CheckedProduct[], expected: EvalCase["products"], index: number) {
   if (gifts.length === expected.length) return gifts[index];
   const { name } = expected[index];
   return gifts.find((gift) => `${gift.name} ${gift.items[0].value ?? ""}`.includes(name));
 }
 
-function scoreProduct(expected: ExpectedProduct, gift: GiftProduct | undefined, score: Score) {
-  ITEM_KEYS.forEach((key, index) => {
+function scoreProduct(expected: ExpectedProduct, gift: CheckedProduct | undefined, score: Score) {
+  // 20건에는 미니설기가 없으므로 미니설기를 묻는다면 잘못된 표시다
+  for (const item of gift?.items ?? []) {
+    if ((item.key === "miniFlavor" || item.key === "miniDesign") && needsCheck(item)) {
+      score.falseAlarms++;
+      score.notes.push(`잘못된 표시: ${expected.name} / ${ITEM_LABELS[item.key]}`);
+    }
+  }
+  SCORED.forEach((key, index) => {
     const isFlaw = expected.items[index] === "x";
-    const item = gift?.items[index];
+    const item = gift?.items.find((each) => each.key === key);
     const where = `${expected.name} / ${ITEM_LABELS[key]}`;
     if (isFlaw) {
       score.flaws++;
@@ -68,7 +79,9 @@ function scoreProduct(expected: ExpectedProduct, gift: GiftProduct | undefined, 
 async function runCase({ chat, products }: EvalCase): Promise<Score> {
   const messages = maskMessages(toMessages(chat));
   const { result, usage } = await askAi(messages);
-  const gifts = checkResult(result, messages).products.filter((each) => each.kind === "gift");
+  const gifts = checkResult(result, messages).products.flatMap((each) =>
+    each.kind === "gift" ? [each] : [],
+  );
   const score: Score = {
     flaws: 0,
     found: 0,

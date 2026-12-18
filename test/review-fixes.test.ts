@@ -6,8 +6,8 @@ import { checkResult, countNeedsCheck, hasUncheckedProduct } from "../lib/check.
 import { LOCK_MS, LoginLimit, MAX_TRIES } from "../lib/login-limit.ts";
 import { maskPersonalInfo } from "../lib/mask.ts";
 import { buildMessages } from "../lib/messages.ts";
-import { ITEM_KEYS } from "../lib/types.ts";
-import type { GiftProduct, ItemKey, OrderItem, ReviewResult } from "../lib/types.ts";
+import { FORM_ITEMS } from "../lib/types.ts";
+import type { CheckedProduct, ItemKey, OrderItem, ReviewResult } from "../lib/types.ts";
 
 const item = (key: ItemKey, value: string, evidence: string[]): OrderItem => ({
   key,
@@ -55,23 +55,23 @@ test("대화와 다른 날짜나 시간을 잡아내고, 다르게 적은 같은
   }
 });
 
-test("케이크처럼 검수하지 않는 상품이 있으면 따로 알린다", () => {
-  const cake: ReviewResult = { products: [{ kind: "other", name: "떡케이크", details: [] }] };
+test("주문서 양식이 없는 상품이 있으면 따로 알린다", () => {
+  const cake: ReviewResult = { products: [{ kind: "other", name: "피자설기", details: [] }] };
   assert.equal(countNeedsCheck(cake), 0);
   assert.equal(hasUncheckedProduct(cake), true);
   assert.equal(hasUncheckedProduct({ products: [] }), false);
 });
 
 test("일부 상품만 날짜가 없으면 어느 상품인지 묻고, 모두 없으면 한 번만 묻는다", () => {
-  const gift = (name: string, missing: ItemKey[]): GiftProduct => ({
+  const gift = (name: string, missing: ItemKey[]): CheckedProduct => ({
     kind: "gift",
     name,
-    items: ITEM_KEYS.map((key) => ({
+    items: FORM_ITEMS.gift.map((key) => ({
       ...item(key, "값", ["값"]),
       status: missing.includes(key) ? "missing" : "ok",
     })),
   });
-  const ask = (...products: GiftProduct[]) => {
+  const ask = (...products: CheckedProduct[]) => {
     const built = buildMessages({ products });
     assert.ok(built?.kind === "question");
     return built.question.split("\n").slice(3);

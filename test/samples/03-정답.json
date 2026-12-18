@@ -4,6 +4,35 @@
   ],
   "startDate": "2026-12-01",
   "result": {
+    "customer": [
+      {
+        "key": "customerName",
+        "status": "missing",
+        "value": null,
+        "evidence": [],
+        "previous": [],
+        "candidates": [],
+        "source": null
+      },
+      {
+        "key": "customerPhone",
+        "status": "missing",
+        "value": null,
+        "evidence": [],
+        "previous": [],
+        "candidates": [],
+        "source": null
+      },
+      {
+        "key": "parcel",
+        "status": "none",
+        "value": null,
+        "evidence": [],
+        "previous": [],
+        "candidates": [],
+        "source": null
+      }
+    ],
     "products": [
       {
         "kind": "gift",
@@ -19,6 +48,24 @@
             "previous": [],
             "candidates": [],
             "source": "chat"
+          },
+          {
+            "key": "miniFlavor",
+            "status": "none",
+            "value": null,
+            "evidence": [],
+            "previous": [],
+            "candidates": [],
+            "source": null
+          },
+          {
+            "key": "miniDesign",
+            "status": "none",
+            "value": null,
+            "evidence": [],
+            "previous": [],
+            "candidates": [],
+            "source": null
           },
           {
             "key": "packaging",
@@ -41,6 +88,15 @@
             "previous": [],
             "candidates": [],
             "source": "chat"
+          },
+          {
+            "key": "stickerDesign",
+            "status": "missing",
+            "value": null,
+            "evidence": [],
+            "previous": [],
+            "candidates": [],
+            "source": null
           },
           {
             "key": "quantity",
@@ -76,29 +132,59 @@
         ]
       },
       {
-        "kind": "other",
-        "name": "떡케이크",
-        "details": [
+        "kind": "seolgiCake",
+        "name": "설기케이크",
+        "items": [
           {
-            "label": "종류",
+            "key": "product",
+            "status": "ok",
             "value": "초코설기 2호",
             "evidence": [
               "초코설기 2호에 문구는 생신 축하드려요"
-            ]
+            ],
+            "previous": [],
+            "candidates": [],
+            "source": "chat"
           },
           {
-            "label": "문구",
+            "key": "lettering",
+            "status": "ok",
             "value": "생신 축하드려요",
             "evidence": [
               "초코설기 2호에 문구는 생신 축하드려요"
-            ]
+            ],
+            "previous": [],
+            "candidates": [],
+            "source": "chat"
           },
           {
-            "label": "수량",
-            "value": "1개",
+            "key": "candle",
+            "status": "missing",
+            "value": null,
+            "evidence": [],
+            "previous": [],
+            "candidates": [],
+            "source": null
+          },
+          {
+            "key": "datetime",
+            "status": "ambiguous",
+            "value": null,
             "evidence": [
-              "떡케이크도 하나 추가할게요"
-            ]
+              "12월 26일 오후쯤이요"
+            ],
+            "previous": [],
+            "candidates": [],
+            "source": "chat"
+          },
+          {
+            "key": "delivery",
+            "status": "missing",
+            "value": null,
+            "evidence": [],
+            "previous": [],
+            "candidates": [],
+            "source": null
           }
         ]
       }

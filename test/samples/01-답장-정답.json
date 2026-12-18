@@ -5,6 +5,39 @@
   ],
   "startDate": null,
   "result": {
+    "customer": [
+      {
+        "key": "customerName",
+        "status": "ok",
+        "value": "이하늘",
+        "evidence": [
+          "이하늘 [전화번호 가림] 입니다"
+        ],
+        "previous": [],
+        "candidates": [],
+        "source": "chat"
+      },
+      {
+        "key": "customerPhone",
+        "status": "ok",
+        "value": "[전화번호 가림]",
+        "evidence": [
+          "이하늘 [전화번호 가림] 입니다"
+        ],
+        "previous": [],
+        "candidates": [],
+        "source": "chat"
+      },
+      {
+        "key": "parcel",
+        "status": "none",
+        "value": null,
+        "evidence": [],
+        "previous": [],
+        "candidates": [],
+        "source": null
+      }
+    ],
     "products": [
       {
         "kind": "gift",
@@ -20,6 +53,24 @@
             "previous": [],
             "candidates": [],
             "source": "chat"
+          },
+          {
+            "key": "miniFlavor",
+            "status": "none",
+            "value": null,
+            "evidence": [],
+            "previous": [],
+            "candidates": [],
+            "source": null
+          },
+          {
+            "key": "miniDesign",
+            "status": "none",
+            "value": null,
+            "evidence": [],
+            "previous": [],
+            "candidates": [],
+            "source": null
           },
           {
             "key": "packaging",
@@ -38,6 +89,17 @@
             "value": "서준이 첫 돌♡ 감사합니다.",
             "evidence": [
               "스티커는 첫번째 걸로 할게요! 서준이 첫 돌♡ 감사합니다."
+            ],
+            "previous": [],
+            "candidates": [],
+            "source": "chat"
+          },
+          {
+            "key": "stickerDesign",
+            "status": "ok",
+            "value": "돌 1번",
+            "evidence": [
+              "스티커 디자인은 돌 1번이요"
             ],
             "previous": [],
             "candidates": [],

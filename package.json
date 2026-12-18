@@ -8,6 +8,7 @@
     "start": "next start",
     "lint": "eslint",
     "eval": "node --env-file=.env test/eval/run.ts",
+    "eval:forms": "node --env-file=.env test/eval/forms.ts",
     "test": "node --test \"test/**/*.test.ts\""
   },
   "dependencies": {
