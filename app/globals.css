@@ -1,22 +1,24 @@
 @import "tailwindcss";
 
 @theme inline {
-  --color-page: #f3eddd;
-  --color-panel: #fffdf6;
-  --color-ink: #26231d;
-  --color-soft: #5c5749;
-  --color-line: #d8cfb8;
-  --color-leaf: #28573f;
+  --color-page: #f1e6cd;
+  --color-panel: #fbf6ea;
+  --color-ink: #2a211a;
+  --color-soft: #62523f;
+  --color-line: #d3bf99;
+  --color-leaf: #2b5a48;
   --color-leaf-dark: #1c402e;
   --color-leaf-pale: #e5efe8;
-  --color-warn: #a33a08;
-  --color-warn-pale: #fdefe6;
+  --color-warn: #9c2f1c;
+  --color-warn-pale: #f9e0d0;
+  --radius-xl: 0.375rem;
+  --radius-lg: 0.25rem;
   --font-sans:
     "Pretendard", "Apple SD Gothic Neo", "Malgun Gothic", "Noto Sans KR", system-ui, sans-serif;
 }
 
 body {
-  background: #a3c8bf url("/pond.svg") center top;
+  background: #c1925e url("/maru.webp") center top / 800px;
   color: var(--color-ink);
   font-family: var(--font-sans);
   font-size: 1.0625rem;
@@ -30,69 +32,106 @@ body {
   outline-offset: 2px;
 }
 
+h2,
+h3 {
+  font-family: var(--font-batang), "Batang", serif;
+  font-weight: 700;
+}
+
 @layer components {
-  /* 머리 그림: 휴대폰에서도 한옥과 그네가 함께 보이는 높이 */
-  .garden {
-    display: flex;
-    align-items: flex-end;
-    justify-content: center;
-    height: 17.5rem;
-    background: url("/garden.svg") center bottom / cover no-repeat;
+  /* 마당 그림 위에 기와 처마를 얹는다. 처마는 화면 너비만큼 이어 붙는다 */
+  .yard {
+    position: relative;
+    height: 20rem;
+    background: url("/yard-tall.webp") center bottom / cover no-repeat;
+  }
+  .yard::before {
+    content: "";
+    position: absolute;
+    inset: 0 0 auto;
+    height: 82px;
+    background: url("/eaves.webp") center top / auto 100% repeat-x;
   }
 
-  /* 돌: 모서리마다 둥글기를 다르게 하고 화강암 알갱이를 얹는다 */
-  .stone {
-    border-radius: 26px 34px 24px 38px / 30px 24px 34px 26px;
-    background-image:
-      linear-gradient(170deg, rgb(255 255 255 / 0.28), transparent 45%, rgb(0 0 0 / 0.16)),
-      url("/stone.svg");
+  /* 처마 밑에 건 나무 현판 */
+  .signboard {
+    position: absolute;
+    top: 50px;
+    left: 50%;
+    translate: -50% 0;
+    padding: 0.3rem 1.6rem 0.4rem 1.9rem;
+    border: 7px solid #7d4a27;
+    border-color: #96602f #6d3f20 #593217 #84502b;
+    background: linear-gradient(#29211c, #191411);
+    color: #f6ead0;
+    font-family: var(--font-sign), "Batang", serif;
+    font-size: 1.5rem;
+    line-height: 1.3;
+    letter-spacing: 0.18em;
+    white-space: nowrap;
     box-shadow:
-      inset 0 2px 2px rgb(255 255 255 / 0.45),
-      inset 0 -4px 5px rgb(0 0 0 / 0.22),
-      0 4px 0 #6f726a,
-      0 7px 10px rgb(38 35 29 / 0.25);
+      inset 0 0 0 1px rgb(214 168 92 / 0.6),
+      0 8px 16px rgb(40 24 10 / 0.45);
+  }
+
+  /* 창호지를 바른 문짝 */
+  .hanji {
+    border: 3px solid #7d4f2b;
+    border-radius: 3px;
+    background: var(--color-panel) url("/hanji.webp");
+    box-shadow:
+      inset 0 0 0 1px rgb(125 79 43 / 0.35),
+      0 10px 22px rgb(50 28 10 / 0.35);
+  }
+
+  /* 마당에 놓인 디딤돌 */
+  .stone {
+    background: center / 100% 100% no-repeat;
+    filter: drop-shadow(0 4px 4px rgb(45 28 12 / 0.4));
     transition:
       transform 0.1s,
-      box-shadow 0.1s,
-      background-color 0.15s;
-  }
-  .stone:nth-child(even) {
-    border-radius: 36px 24px 34px 26px / 24px 34px 26px 32px;
+      filter 0.1s;
   }
   .stone-dark {
-    background-color: #49524e;
+    background-image: url("/stone-dark.webp");
     color: #fff;
-    text-shadow: 0 -1px 1px rgb(0 0 0 / 0.6);
-    box-shadow:
-      inset 0 2px 2px rgb(255 255 255 / 0.25),
-      inset 0 -4px 5px rgb(0 0 0 / 0.3),
-      0 4px 0 #2c322f,
-      0 7px 10px rgb(38 35 29 / 0.3);
+    text-shadow: 0 1px 3px rgb(0 0 0 / 0.9);
+  }
+  .stone-dark.w-full {
+    background-image: url("/stone-dark-wide.webp");
   }
   .stone-pale {
-    background-color: #dcdad0;
-    color: #26231d;
-    text-shadow: 0 1px 0 rgb(255 255 255 / 0.7);
+    background-image: url("/stone-pale.webp");
+    color: #241c14;
+    text-shadow: 0 0 5px rgb(255 250 238 / 0.95);
   }
-  button.stone-dark:enabled:hover {
-    background-color: #3a423e;
+  .stone-pale:nth-of-type(even) {
+    background-image: url("/stone-pale-2.webp");
   }
-  :is(button:enabled, label).stone-pale:hover {
-    background-color: #cdcbbf;
+  :is(button:enabled, label).stone:hover {
+    filter: brightness(1.1) drop-shadow(0 4px 4px rgb(45 28 12 / 0.4));
   }
-  /* 누르면 돌이 살짝 가라앉는다 */
+  /* 밟으면 돌이 살짝 내려간다 */
   :is(button:enabled, label).stone:active,
   .stone[aria-pressed="true"] {
-    transform: translateY(3px);
-    box-shadow:
-      inset 0 3px 6px rgb(0 0 0 / 0.35),
-      0 1px 0 #2c322f;
+    transform: translateY(2px);
+    filter: drop-shadow(0 1px 1px rgb(45 28 12 / 0.5));
   }
 }
 
-@media (min-width: 64rem) {
-  .garden {
-    height: 23rem;
+@media (min-width: 48rem) {
+  .yard {
+    height: 24rem;
+    background-image: url("/yard-wide.webp");
+  }
+  .yard::before {
+    height: 108px;
+  }
+  .signboard {
+    top: 70px;
+    padding: 0.4rem 2.2rem 0.5rem 2.6rem;
+    border-width: 9px;
+    font-size: 2.5rem;
   }
 }
 

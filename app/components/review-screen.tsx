@@ -154,7 +154,7 @@ export function ReviewScreen({ samples }: { samples: Sample[] }) {
   return (
     <main className="mx-auto w-full max-w-6xl px-4 pt-3 pb-12 sm:px-6">
       <div className="mt-5 grid items-start gap-6 lg:grid-cols-2">
-        <form onSubmit={submit} className="rounded-xl border border-line bg-panel p-4 sm:p-6">
+        <form onSubmit={submit} className="hanji p-4 sm:p-6">
           <label htmlFor="chat" className="text-lg font-bold">
             상담 대화
           </label>
@@ -164,7 +164,7 @@ export function ReviewScreen({ samples }: { samples: Sample[] }) {
             onChange={(event) => editChat(event.target.value)}
             placeholder="카카오톡 대화를 붙여넣어 주세요"
             spellCheck={false}
-            className="mt-2 block h-64 w-full resize-y rounded-lg border border-line p-3 text-base placeholder:text-soft lg:h-80"
+            className="mt-2 block h-64 w-full resize-y rounded-lg border border-line bg-white/60 p-3 text-base placeholder:text-soft lg:h-80"
           />
 
           <p className="mt-2 text-base text-soft">
@@ -190,7 +190,7 @@ export function ReviewScreen({ samples }: { samples: Sample[] }) {
                     min={chatRange.first.slice(0, 10)}
                     max={chatRange.last.slice(0, 10)}
                     onChange={(event) => changeInput(text, event.target.value)}
-                    className="mt-1 block min-h-11 rounded-lg border border-line px-3"
+                    className="mt-1 block min-h-11 rounded-lg border border-line bg-white/60 px-3"
                   />
                   <p className="mt-1 text-base text-soft">비워 두면 대화 전체를 봐요.</p>
                 </>
@@ -246,7 +246,7 @@ export function ReviewScreen({ samples }: { samples: Sample[] }) {
               <ReplyForm onSubmit={addReply} />
             </div>
           ) : failure ? (
-            <div role="alert" className="rounded-xl border border-line bg-panel p-5 sm:p-6">
+            <div role="alert" className="hanji p-5 sm:p-6">
               <p className="font-bold text-warn">{failure.message}</p>
               {failure.needsLogin && (
                 <p className="mt-1">
@@ -271,7 +271,7 @@ export function ReviewScreen({ samples }: { samples: Sample[] }) {
           ) : (
             <p
               role="status"
-              className="rounded-xl border border-dashed border-line bg-panel p-6 text-center text-soft"
+              className="hanji p-6 text-center text-soft"
             >
               {isReviewing
                 ? "AI가 대화를 읽고 있어요. 1분쯤 걸릴 수 있어요."

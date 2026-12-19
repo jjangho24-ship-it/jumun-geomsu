@@ -3,13 +3,13 @@
 import { useActionState } from "react";
 import { login } from "./actions";
 
-const inputStyle = "mt-1 block min-h-12 w-full rounded-lg border border-line px-3";
+const inputStyle = "mt-1 block min-h-12 w-full rounded-lg border border-line bg-white/60 px-3";
 
 export function LoginForm() {
   const [state, action, pending] = useActionState(login, { error: "", id: "" });
 
   return (
-    <form action={action} className="mt-5 rounded-xl border border-line bg-panel p-5 sm:p-6">
+    <form action={action} className="mt-5 hanji p-5 sm:p-6">
       <label htmlFor="id" className="font-bold">
         아이디
       </label>

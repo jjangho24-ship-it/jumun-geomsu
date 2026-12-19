@@ -1,10 +1,8 @@
-/** 가게의 한옥, 그네, 연못을 그린 머리 그림. 앱 이름은 연못가 돌에 새긴 것처럼 보여 준다 */
+/** 대청마루에서 내다본 우리 가게 마당. 기와 처마 아래 걸린 현판에 앱 이름을 쓴다 */
 export function Garden() {
   return (
-    <header className="garden">
-      <h1 className="stone stone-dark px-9 py-2 text-2xl font-bold tracking-wide sm:px-12 sm:py-3 sm:text-3xl">
-        주문검수
-      </h1>
+    <header className="yard">
+      <h1 className="signboard">주문검수</h1>
     </header>
   );
 }

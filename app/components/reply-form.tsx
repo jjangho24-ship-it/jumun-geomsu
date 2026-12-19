@@ -12,7 +12,7 @@ export function ReplyForm({ onSubmit }: { onSubmit: (reply: string) => void }) {
   }
 
   return (
-    <form onSubmit={submit} className="rounded-xl border border-line bg-panel p-4 sm:p-5">
+    <form onSubmit={submit} className="hanji p-4 sm:p-5">
       <label htmlFor="reply" className="text-lg font-bold">
         고객 답장이 왔나요?
       </label>
@@ -25,7 +25,7 @@ export function ReplyForm({ onSubmit }: { onSubmit: (reply: string) => void }) {
         value={reply}
         onChange={(event) => setReply(event.target.value)}
         spellCheck={false}
-        className="mt-2 block h-28 w-full resize-y rounded-lg border border-line p-3 text-base"
+        className="mt-2 block h-28 w-full resize-y rounded-lg border border-line bg-white/60 p-3 text-base"
       />
       <button
         type="submit"

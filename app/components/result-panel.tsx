@@ -275,7 +275,7 @@ export function ResultPanel({
       {result.products.map((product, index) => (
         <section
           key={`${product.name}-${index}`}
-          className="overflow-hidden rounded-xl border border-line bg-panel"
+          className="overflow-hidden hanji"
         >
           <h3 className="px-4 pt-4 pb-2 text-lg font-bold sm:px-5">{product.name}</h3>
           {product.kind === "other" && (
@@ -297,7 +297,7 @@ export function ResultPanel({
       ))}
 
       {result.products.length > 0 && (
-        <section className="rounded-xl border border-line bg-panel p-4 sm:p-5">
+        <section className="hanji p-4 sm:p-5">
           <h3 className="text-lg font-bold">
             {sum === null ? "합계는 아직 계산하지 못했어요" : `합계 ${won(sum + (deliveryFee ?? 0))}`}
           </h3>
@@ -318,7 +318,7 @@ export function ResultPanel({
       )}
 
       {result.customer && result.customer.length > 0 && (
-        <section className="overflow-hidden rounded-xl border border-line bg-panel">
+        <section className="overflow-hidden hanji">
           <h3 className="px-4 pt-4 pb-2 text-lg font-bold sm:px-5">주문하는 분</h3>
           <dl className="divide-y divide-line border-t border-line">
             <ItemRows items={result.customer} photoUrls={photoUrls} />

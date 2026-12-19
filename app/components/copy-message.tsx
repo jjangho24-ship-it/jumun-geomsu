@@ -15,7 +15,7 @@ export function CopyMessage({ title, note, text }: { title: string; note?: strin
   }
 
   return (
-    <section className="rounded-xl border border-line bg-panel p-4 sm:p-5">
+    <section className="hanji p-4 sm:p-5">
       <div className="flex items-center justify-between gap-3">
         <h3 className="text-lg font-bold">{title}</h3>
         <button
