@@ -1,13 +1,9 @@
 import type { Metadata } from "next";
-import { Gowun_Batang, Song_Myung } from "next/font/google";
+import { Dokdo, Jua } from "next/font/google";
 import "./globals.css";
 
-const batang = Gowun_Batang({
-  weight: ["400", "700"],
-  preload: false,
-  variable: "--font-batang",
-});
-const sign = Song_Myung({ weight: "400", preload: false, variable: "--font-sign" });
+const hand = Jua({ weight: "400", preload: false, variable: "--font-hand" });
+const sign = Dokdo({ weight: "400", preload: false, variable: "--font-sign" });
 
 export const metadata: Metadata = {
   title: "주문검수",
@@ -17,7 +13,7 @@ export const metadata: Metadata = {
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
-    <html lang="ko" className={`h-full antialiased ${batang.variable} ${sign.variable}`}>
+    <html lang="ko" className={`h-full antialiased ${hand.variable} ${sign.variable}`}>
       <body className="min-h-full">{children}</body>
     </html>
   );

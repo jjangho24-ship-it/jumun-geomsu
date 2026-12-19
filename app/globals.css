@@ -1,16 +1,16 @@
 @import "tailwindcss";
 
 @theme inline {
-  --color-page: #f1e6cd;
-  --color-panel: #fbf6ea;
-  --color-ink: #2a211a;
-  --color-soft: #62523f;
-  --color-line: #d3bf99;
-  --color-leaf: #2b5a48;
-  --color-leaf-dark: #1c402e;
-  --color-leaf-pale: #e5efe8;
-  --color-warn: #9c2f1c;
-  --color-warn-pale: #f9e0d0;
+  --color-page: #f7f5ef;
+  --color-panel: #fffdf8;
+  --color-ink: #22283a;
+  --color-soft: #585a66;
+  --color-line: #d5c7ae;
+  --color-leaf: #2a6653;
+  --color-leaf-dark: #1d4a3c;
+  --color-leaf-pale: #e1eee7;
+  --color-warn: #9b3424;
+  --color-warn-pale: #fae3d8;
   --radius-xl: 0.375rem;
   --radius-lg: 0.25rem;
   --font-sans:
@@ -18,7 +18,7 @@
 }
 
 body {
-  background: #c1925e url("/maru.webp") center top / 800px;
+  background: var(--color-page) url("/paper.webp") center top / 512px;
   color: var(--color-ink);
   font-family: var(--font-sans);
   font-size: 1.0625rem;
@@ -34,60 +34,54 @@ body {
 
 h2,
 h3 {
-  font-family: var(--font-batang), "Batang", serif;
-  font-weight: 700;
+  font-family: var(--font-hand), var(--font-sans);
+  font-synthesis: none;
 }
 
 @layer components {
-  /* 마당 그림 위에 기와 처마를 얹는다. 처마는 화면 너비만큼 이어 붙는다 */
+  /* 크레용으로 그린 마당. 가운데 가게 그림은 따로 얹어 현판 글자와 늘 맞춘다 */
   .yard {
+    --shop: 21rem;
     position: relative;
-    height: 20rem;
+    height: 22.5rem;
+    overflow: hidden;
     background: url("/yard-tall.webp") center bottom / cover no-repeat;
   }
   .yard::before {
     content: "";
     position: absolute;
-    inset: 0 0 auto;
-    height: 82px;
-    background: url("/eaves.webp") center top / auto 100% repeat-x;
+    bottom: 8.25rem;
+    left: 50%;
+    width: var(--shop);
+    aspect-ratio: 7 / 4;
+    translate: -50% 0;
+    background: url("/house.webp") center / contain no-repeat;
   }
 
-  /* 처마 밑에 건 나무 현판 */
+  /* 가게 그림의 빈 현판 자리에 앱 이름을 쓴다 */
   .signboard {
     position: absolute;
-    top: 50px;
+    bottom: calc(8.25rem + var(--shop) * 0.2679);
     left: 50%;
-    translate: -50% 0;
-    padding: 0.3rem 1.6rem 0.4rem 1.9rem;
-    border: 7px solid #7d4a27;
-    border-color: #96602f #6d3f20 #593217 #84502b;
-    background: linear-gradient(#29211c, #191411);
-    color: #f6ead0;
-    font-family: var(--font-sign), "Batang", serif;
-    font-size: 1.5rem;
-    line-height: 1.3;
-    letter-spacing: 0.18em;
+    translate: -50% 50%;
+    color: #1d1a1c;
+    font-family: var(--font-sign), var(--font-sans);
+    font-size: calc(var(--shop) * 0.084);
+    font-weight: 400;
+    line-height: 1;
+    letter-spacing: 0.04em;
     white-space: nowrap;
-    box-shadow:
-      inset 0 0 0 1px rgb(214 168 92 / 0.6),
-      0 8px 16px rgb(40 24 10 / 0.45);
   }
 
-  /* 창호지를 바른 문짝 */
+  /* 크레용으로 테두리를 그은 종이 */
   .hanji {
-    border: 3px solid #7d4f2b;
-    border-radius: 3px;
-    background: var(--color-panel) url("/hanji.webp");
-    box-shadow:
-      inset 0 0 0 1px rgb(125 79 43 / 0.35),
-      0 10px 22px rgb(50 28 10 / 0.35);
+    border: 12px solid transparent;
+    border-image: url("/frame.webp") 40 fill / 12px / 0 round;
   }
 
   /* 마당에 놓인 디딤돌 */
   .stone {
     background: center / 100% 100% no-repeat;
-    filter: drop-shadow(0 4px 4px rgb(45 28 12 / 0.4));
     transition:
       transform 0.1s,
       filter 0.1s;
@@ -95,43 +89,39 @@ h3 {
   .stone-dark {
     background-image: url("/stone-dark.webp");
     color: #fff;
-    text-shadow: 0 1px 3px rgb(0 0 0 / 0.9);
   }
   .stone-dark.w-full {
     background-image: url("/stone-dark-wide.webp");
   }
   .stone-pale {
     background-image: url("/stone-pale.webp");
-    color: #241c14;
-    text-shadow: 0 0 5px rgb(255 250 238 / 0.95);
+    color: var(--color-ink);
   }
   .stone-pale:nth-of-type(even) {
     background-image: url("/stone-pale-2.webp");
   }
   :is(button:enabled, label).stone:hover {
-    filter: brightness(1.1) drop-shadow(0 4px 4px rgb(45 28 12 / 0.4));
+    filter: brightness(1.07);
   }
   /* 밟으면 돌이 살짝 내려간다 */
   :is(button:enabled, label).stone:active,
   .stone[aria-pressed="true"] {
     transform: translateY(2px);
-    filter: drop-shadow(0 1px 1px rgb(45 28 12 / 0.5));
+    filter: brightness(0.93);
   }
 }
 
 @media (min-width: 48rem) {
   .yard {
-    height: 24rem;
+    --shop: 38rem;
+    height: 26rem;
     background-image: url("/yard-wide.webp");
   }
   .yard::before {
-    height: 108px;
+    bottom: 3rem;
   }
   .signboard {
-    top: 70px;
-    padding: 0.4rem 2.2rem 0.5rem 2.6rem;
-    border-width: 9px;
-    font-size: 2.5rem;
+    bottom: calc(3rem + var(--shop) * 0.2679);
   }
 }
 
